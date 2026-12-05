@@ -188,12 +188,19 @@ class imagegen {
         return $imageurls;
     }
 
+    /**
+     * Shrink a generated image to at most 500x500.
+     *
+     * @param string $imagedata The raw image bytes.
+     * @return string|false The resized image, the original if it is an image that could not be resized,
+     *                      or false if the data is not an image at all (an error message from a failed download, say).
+     */
     public function make_image_smaller($imagedata) {
         global $CFG;
         require_once($CFG->libdir . '/gdlib.php');
 
-        if (empty($imagedata)) {
-            return $imagedata;
+        if (empty($imagedata) || !@getimagesizefromstring($imagedata)) {
+            return false;
         }
 
         // Create temporary files for resizing
@@ -358,16 +365,18 @@ class imagegen {
                 $rawdata = download_file_content($url, null, null, false, 60, 10);
                 if ($rawdata !== false) {
                     $smallerdata = $this->make_image_smaller($rawdata);
-                    $base64data = base64_encode($smallerdata);
-                    return $base64data;
+                    if ($smallerdata !== false) {
+                        return base64_encode($smallerdata);
+                    }
                 }
             } else if (isset($ret->payload[0]->b64_json)) {
                 // If the payload has a base64 encoded image, use that.
                 $rawbase64data = $ret->payload[0]->b64_json;
                 $rawdata = base64_decode($rawbase64data);
                 $smallerdata = $this->make_image_smaller($rawdata);
-                $base64data = base64_encode($smallerdata);
-                return $base64data;
+                if ($smallerdata !== false) {
+                    return base64_encode($smallerdata);
+                }
             }
         }
         return null;
