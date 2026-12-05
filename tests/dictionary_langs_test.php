@@ -51,6 +51,7 @@ final class dictionary_langs_test extends \basic_testcase {
      * @param string $sourcelang
      * @param string $targetlangs
      * @param string $expected
+     * @dataProvider target_provider
      */
     #[DataProvider('target_provider')]
     public function test_dictionary_target_langs(string $sourcelang, string $targetlangs, string $expected): void {
