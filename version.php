@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_wordcards';
-$plugin->version = 2026120500;
+$plugin->version = 2026120501;
 $plugin->requires = 2023100900; // Requires Moodle 4.3
 $plugin->supported = [403, 503]; // Moodle 4.3 to 5.3.
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = "1.3.96 (Build 2026120500)";
+$plugin->release = "1.3.97 (Build 2026120501)";

@@ -46,7 +46,36 @@ class word_adder {
             return null;
         }
         $entries = self::read_payload($payload, $deflang);
-        return $entries === null ? null : self::restore_case($entries, $terms);
+        if ($entries === null) {
+            return null;
+        }
+        if (self::all_failed($entries)) {
+            $error = 'The dictionary could not be reached';
+            return null;
+        }
+        return self::restore_case($entries, $terms);
+    }
+
+    /**
+     * Whether the dictionary could look none of the words up.
+     *
+     * That is a failed lookup, to be tried again, not a set of words it does not have. Callers
+     * already handle a failed lookup: the Word Wizard offers to retry, the background task is
+     * run again and the command line script counts it as failed.
+     *
+     * @param array $entries one entry per word, from read_payload()
+     * @return bool
+     */
+    public static function all_failed(array $entries) {
+        if (!$entries) {
+            return false;
+        }
+        foreach ($entries as $entry) {
+            if (empty($entry['failed'])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -107,12 +136,15 @@ class word_adder {
      *
      * @param \stdClass $onesearch one word from the dictionary's answer
      * @param string $deflang the language the definitions should be in
-     * @return array with term, found (bool) and senses (list of arrays)
+     * @return array with term, found (bool), failed (bool) and senses (list of arrays)
      */
     public static function read_entry($onesearch, $deflang) {
         $senses = [];
         $seen = [];
-        if (!empty($onesearch->count) && !empty($onesearch->results)) {
+        // The dictionary says when it could not look a word up, rather than found nothing.
+        // Older dictionaries never do, so a missing flag means the lookup worked.
+        $failed = !empty($onesearch->failed);
+        if (!$failed && !empty($onesearch->count) && !empty($onesearch->results)) {
             foreach (array_values((array) $onesearch->results) as $senseindex => $sense) {
                 $read = self::read_sense($sense, $senseindex, $deflang);
                 // The dictionary sometimes sends a sense twice. Offering both would be offering
@@ -128,6 +160,7 @@ class word_adder {
         return [
             'term' => (string) $onesearch->term,
             'found' => !empty($senses),
+            'failed' => $failed,
             'senses' => $senses,
         ];
     }

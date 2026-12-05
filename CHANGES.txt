@@ -1,3 +1,7 @@
+1.3.97 (Build 2026120501)
+- The Word Wizard says a lookup failed, and offers to retry it, when the Poodll dictionary could not reach its own sources. Before, those words were shown as "No definition found", as though they were not in the dictionary. Needs the Poodll dictionary update made at the same time; until then nothing changes
+- A generated image that is not really an image, such as an error message from a timed-out download, is no longer saved as the word's picture. The bulk image generator tries it again
+
 1.3.96 (Build 2026120500)
 - The Word Wizard can look up German words, and words in Italian, Dutch, Finnish and the other languages outside the main dictionary, with definitions in any language. Before, only English definitions were offered for them, and older versions that offered more found nothing.
 - Words added with the Word Wizard keep the capitals they were typed with, so German nouns are no longer saved in lower case

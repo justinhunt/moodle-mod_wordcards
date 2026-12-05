@@ -183,4 +183,29 @@ final class word_adder_test extends \advanced_testcase {
         $this->assertTrue($restored[0]['found']);
         $this->assertFalse($restored[2]['found']);
     }
+
+    /**
+     * A word the dictionary could not look up is failed, not merely not found.
+     */
+    public function test_read_payload_failed(): void {
+        $payload = json_encode([
+            ['term' => 'schreibtisch', 'count' => 0, 'results' => [], 'failed' => true],
+            ['term' => 'xyzzy', 'count' => 0, 'results' => []],
+        ]);
+        $entries = word_adder::read_payload($payload, 'en');
+        $this->assertTrue($entries[0]['failed']);
+        $this->assertFalse($entries[0]['found']);
+        // An older dictionary sends no flag: the word simply is not there.
+        $this->assertFalse($entries[1]['failed']);
+        $this->assertFalse($entries[1]['found']);
+        $this->assertFalse(word_adder::all_failed($entries));
+
+        $this->assertTrue(word_adder::all_failed([$entries[0], $entries[0]]));
+        $this->assertFalse(word_adder::all_failed([$entries[1]]));
+        $this->assertFalse(word_adder::all_failed([]));
+        // A word that was found is never failed.
+        $found = word_adder::read_payload($this->sample_payload(), 'en');
+        $this->assertFalse($found[0]['failed']);
+        $this->assertFalse(word_adder::all_failed($found));
+    }
 }
