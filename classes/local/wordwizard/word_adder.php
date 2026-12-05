@@ -45,7 +45,36 @@ class word_adder {
         if (!$payload) {
             return null;
         }
-        return self::read_payload($payload, $deflang);
+        $entries = self::read_payload($payload, $deflang);
+        return $entries === null ? null : self::restore_case($entries, $terms);
+    }
+
+    /**
+     * Give each word back the capitals it was typed with.
+     *
+     * The dictionary lowercases every word it is asked for, and answers with that. A card should
+     * show the word as the teacher wrote it: a German noun without its capital is a spelling
+     * mistake, and so is a name.
+     *
+     * @param array $entries one entry per word, from read_payload()
+     * @param string $terms the word, or a comma separated list of words, as typed
+     * @return array the entries, each term as it was typed where it can be matched
+     */
+    public static function restore_case(array $entries, $terms) {
+        $typed = [];
+        foreach (explode(',', $terms) as $term) {
+            $term = trim($term);
+            if ($term !== '') {
+                $typed[\core_text::strtolower($term)] = $term;
+            }
+        }
+        foreach ($entries as $i => $entry) {
+            $key = \core_text::strtolower($entry['term']);
+            if (isset($typed[$key])) {
+                $entries[$i]['term'] = $typed[$key];
+            }
+        }
+        return $entries;
     }
 
     /**

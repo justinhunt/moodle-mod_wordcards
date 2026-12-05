@@ -76,7 +76,8 @@ class constants {
 
     // Definitions languages the remote dictionary can actually return.
     // M_RSDIC_LANGS are the languages the ESL Apps dictionary holds columns for; a lookup whose
-    // source language is one of these resolves against it directly. M_AIDEF_LANGS mirrors
+    // source language is one of these resolves against it directly; any other source language is
+    // looked up against English (utils::dictionary_target_langs()). M_AIDEF_LANGS mirrors
     // local_cpapi's M_EXTRALANGS - the languages the AI translation step adds on top. Keep this
     // list in step with that one; if they drift, we offer definitions languages that resolve to
     // "No translation available".

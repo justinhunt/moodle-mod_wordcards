@@ -919,8 +919,7 @@ class utils
         $params['moodlewsrestformat'] = 'json';
         $params['terms'] = $terms;
         $params['sourcelang'] = $sourcelang;
-        $params['targetlangs'] = urlencode($targetlangs);
-        ;
+        $params['targetlangs'] = urlencode(self::dictionary_target_langs($sourcelang, $targetlangs));
         $params['appid'] = constants::M_COMPONENT;
         $serverurl = self::get_cloud_poodll_server() . '/webservice/rest/server.php';
         $response = self::curl_fetch($serverurl, $params);
@@ -2059,20 +2058,37 @@ class utils
 
     /**
      * Which definitions languages can a dictionary lookup actually return, for a given source
-     * language? If the source language is one the ESL Apps dictionary covers, the lookup resolves
-     * against it and the AI adds the extras on top, so nearly everything is reachable. If it is
-     * not, the lookup falls back to the MS dictionary, whose lookup endpoint only supports pairs
-     * with English - so English is all we can honestly offer.
+     * language?
+     *
+     * All of them, whatever the source language. One the ESL Apps dictionary covers resolves
+     * against it, and the AI adds the extras on top. Any other is looked up against English (see
+     * dictionary_target_langs()), and the AI translates the English meaning into the rest.
      *
      * @param string $sourcelang short code of the language being taught
      * @return array of allowed short language codes
      */
-    public static function get_lookup_deflangs($sourcelang)
-    {
-        if (!in_array($sourcelang, constants::M_RSDIC_LANGS)) {
-            return ['en'];
-        }
+    public static function get_lookup_deflangs($sourcelang) {
         return array_merge(constants::M_RSDIC_LANGS, constants::M_AIDEF_LANGS);
+    }
+
+    /**
+     * The target languages to send the dictionary for a lookup.
+     *
+     * A source language the ESL Apps dictionary does not cover, German say, is looked up in the MS
+     * dictionary, which only pairs languages with English: asked for German to French it finds
+     * nothing at all. Asked for German to English it finds the word, and the AI then fills in
+     * every other language, French included. So for those languages always ask for English, and
+     * read the definitions language from what comes back.
+     *
+     * @param string $sourcelang the language of the words, as the dictionary knows it
+     * @param string $targetlangs comma separated
+     * @return string comma separated
+     */
+    public static function dictionary_target_langs($sourcelang, $targetlangs) {
+        if (in_array($sourcelang, constants::M_RSDIC_LANGS)) {
+            return $targetlangs;
+        }
+        return 'en';
     }
 
     /**
@@ -2195,10 +2211,7 @@ class utils
         $langdefs[] = ['code' => 'pl', 'name' => 'Polish'];
         $langdefs[] = ['code' => 'ro', 'name' => 'Romanian'];
         // No Serbian here on purpose. It is not one of the languages the AI translates into
-        // (local_cpapi's M_EXTRALANGS), and the MS dictionary is only reached when the source
-        // language is one the ESL Apps dictionary does not cover - at which point the pairing
-        // is not with English and the lookup fails. So it could only ever have resolved to
-        // "No translation available".
+        // (local_cpapi's M_EXTRALANGS), so it could only ever resolve to "No translation available".
         $langdefs[] = ['code' => 'sk', 'name' => 'Slovak'];
         $langdefs[] = ['code' => 'sl', 'name' => 'Slovenian'];
         $langdefs[] = ['code' => 'sw', 'name' => 'Swahili'];

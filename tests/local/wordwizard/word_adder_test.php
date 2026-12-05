@@ -166,4 +166,21 @@ final class word_adder_test extends \advanced_testcase {
         // A deleted term may be added again.
         $this->assertFalse(utils::term_exists(7, 'river'));
     }
+
+    /**
+     * Words come back from a lookup as they were typed, not lowercased as the dictionary sends them.
+     */
+    public function test_restore_case(): void {
+        $entries = [
+            ['term' => 'hund', 'found' => true, 'senses' => []],
+            ['term' => 'schön', 'found' => true, 'senses' => []],
+            ['term' => 'überraschung', 'found' => false, 'senses' => []],
+            ['term' => 'stranger', 'found' => false, 'senses' => []],
+        ];
+        $restored = word_adder::restore_case($entries, ' Hund, schön,Überraschung ,');
+        $this->assertSame(['Hund', 'schön', 'Überraschung', 'stranger'], array_column($restored, 'term'));
+        // The rest of each entry is left alone.
+        $this->assertTrue($restored[0]['found']);
+        $this->assertFalse($restored[2]['found']);
+    }
 }
