@@ -1,32 +1,37 @@
 <div id="wordcards_chooser_cont_{{uniqid}}" class="{{cssprefix}}_deflang_chooser">
     {{{dropdownlist}}}
-    <button type="button" class="btn btn-secondary" id="{{uniqid}}_setpref">{{#str}}choose_deflang, mod_wordcards{{/str}}</button>
 </div>
 {{^element.frozen}}
     {{#js}}
-        require(['jquery','core/log','core/ajax','core/notification'],function($,log,ajax,notification) {
+        require(['jquery','core/log','core/ajax'],function($,log,ajax) {
             //get controls
-            var defbtn = $("#{{uniqid}}_setpref");
             var defselect = $("#wordcards_chooser_cont_{{uniqid}} select");
+            var timer = null;
 
-            //set handler to get set pref according to selection, and reload
-           defbtn.on("click", function(e){
-             // The preference is shared with MiniLesson, so keep the learner's choice even when it
-             // matches this activity's language. An empty choice clears it.
-             var pref = defselect.val();
-            ajax.call([{
-                    methodname: 'mod_wordcards_set_user_preference',
-                    args: {
-                        name: 'poodll_nativelang',
-                        value: pref
-                    }
-                }])[0].done(function(response) {
-                    window.location.reload();
-                }).fail(function() {
-                    log.debug('user preference could not be set');
-                    window.location.reload();
-                })
-           });
+            //save the preference when the selection changes, and reload
+            defselect.on("change", function(e){
+                // Stepping through the list with the arrow keys changes the selection on every key press,
+                // so wait until the learner has stopped before saving.
+                clearTimeout(timer);
+                timer = setTimeout(function() {
+                    // The preference is shared with MiniLesson, so keep the learner's choice even when it
+                    // matches this activity's language. An empty choice clears it.
+                    var pref = defselect.val();
+                    defselect.prop('disabled', true);
+                    ajax.call([{
+                        methodname: 'mod_wordcards_set_user_preference',
+                        args: {
+                            name: 'poodll_nativelang',
+                            value: pref
+                        }
+                    }])[0].done(function(response) {
+                        window.location.reload();
+                    }).fail(function() {
+                        log.debug('user preference could not be set');
+                        window.location.reload();
+                    });
+                }, 500);
+            });
         });
     {{/js}}
 {{/element.frozen}}
