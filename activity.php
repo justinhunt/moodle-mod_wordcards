@@ -29,7 +29,7 @@ use mod_wordcards\constants;
 
 $cmid = required_param('id', PARAM_INT);
 // the step that the user is requesting
-$nextstep = optional_param('nextstep', mod_wordcards_module::STATE_STEP1, PARAM_TEXT);
+$nextstep = optional_param('nextstep', '', PARAM_ALPHANUMEXT);
 // the most recent step they came from
 $oldstep = optional_param('oldstep', mod_wordcards_module::STATE_TERMS, PARAM_TEXT);
 
@@ -83,20 +83,18 @@ if (!$reattempt && $cancelattempt) {
 
 
 
-// we use the suggested step if they are finished or a teacher
-// otherwsie we use their currentstate (the step they are up to)
-// $currentstate = the latest step they have acccess to
+// We use the requested step if it is open to the user: any step for a teacher, and for a student the
+// step they are up to or one they have finished. Otherwise we use the step they are up to.
+// $currentstate = the latest step they have access to
 // $currentstep = the step we have agreed to display
-if ($currentstate == mod_wordcards_module::STATE_END) {
-    // we have endded, but we can go wherever we need to
+if ($isteacher && !$mod->is_step_used($nextstep)) {
+    // The link may be to a step that is not used, so go to the first one after it.
+    $currentstep = $mod->get_next_step($nextstep ?: mod_wordcards_module::STATE_TERMS);
+} else if ($currentstate != mod_wordcards_module::STATE_TERMS && $mod->can_open_step($nextstep)) {
     $currentstep = $nextstep;
 } else {
-    if ($currentstate != $nextstep) {
-        $mod->resume_progress($currentstate);
-        list($currentstep) = $mod->get_state();
-    } else {
-        $currentstep = $nextstep;
-    }
+    $mod->resume_progress($currentstate);
+    [$currentstep] = $mod->get_state();
 }
 
 // Redirect to finished if this state end.

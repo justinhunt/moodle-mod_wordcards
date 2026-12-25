@@ -195,22 +195,93 @@ class mod_wordcards_external extends external_api
         return new external_value(PARAM_BOOL);
     }
 
-    public static function report_step_grade_parameters()
-    {
+    /**
+     * Parameters for report_step_grade.
+     *
+     * @return external_function_parameters
+     */
+    public static function report_step_grade_parameters() {
         return new external_function_parameters([
-            'modid' => new external_value(PARAM_INT),
-            'correct' => new external_value(PARAM_INT),
+            'modid' => new external_value(PARAM_INT, 'The wordcards instance id'),
+            'correct' => new external_value(PARAM_INT, 'How many answers were right'),
+            'step' => new external_value(PARAM_ALPHANUMEXT, 'The step, or empty for the current one', VALUE_DEFAULT, ''),
         ]);
     }
 
-    public static function report_step_grade($modid, $correct)
-    {
-        $ret = utils::update_stepgrade($modid, $correct);
-        return $ret;
+    /**
+     * Record that the user reached the end of a practice step.
+     *
+     * @param int $modid
+     * @param int $correct
+     * @param string $step
+     * @return bool
+     */
+    public static function report_step_grade($modid, $correct, $step = '') {
+        $params = self::validate_parameters(self::report_step_grade_parameters(), compact('modid', 'correct', 'step'));
+
+        $mod = mod_wordcards_module::get_by_modid($params['modid']);
+        self::validate_context($mod->get_context());
+        $mod->require_view();
+
+        // Session mode uses the same activities and reports here too, but it has no steps to finish.
+        if (in_array($mod->get_mod()->journeymode, [constants::MODE_FREE, constants::MODE_SESSION])) {
+            return false;
+        }
+        if ($params['step'] === '') {
+            [$params['step']] = $mod->get_state();
+        }
+        return $mod->complete_step($params['step'], $params['correct']);
     }
-    public static function report_step_grade_returns()
-    {
-        return new external_value(PARAM_BOOL);
+
+    /**
+     * Return value of report_step_grade.
+     *
+     * @return external_value
+     */
+    public static function report_step_grade_returns() {
+        return new external_value(PARAM_BOOL, 'False if the step was not open to the user');
+    }
+
+    /**
+     * Parameters for complete_learn.
+     *
+     * @return external_function_parameters
+     */
+    public static function complete_learn_parameters() {
+        return new external_function_parameters([
+            'modid' => new external_value(PARAM_INT, 'The wordcards instance id'),
+            'knowntermids' => new external_multiple_structure(
+                new external_value(PARAM_INT, 'A term the user showed they already know'),
+                'The words the user already knows',
+                VALUE_DEFAULT,
+                []
+            ),
+        ]);
+    }
+
+    /**
+     * Record that the user has been through the words of an activity.
+     *
+     * @param int $modid
+     * @param int[] $knowntermids
+     * @return bool
+     */
+    public static function complete_learn($modid, $knowntermids = []) {
+        $params = self::validate_parameters(self::complete_learn_parameters(), compact('modid', 'knowntermids'));
+
+        $mod = mod_wordcards_module::get_by_modid($params['modid']);
+        self::validate_context($mod->get_context());
+        $mod->require_view();
+        return $mod->complete_learn($params['knowntermids']);
+    }
+
+    /**
+     * Return value of complete_learn.
+     *
+     * @return external_value
+     */
+    public static function complete_learn_returns() {
+        return new external_value(PARAM_BOOL, 'True when saved');
     }
 
     public static function submit_newterm_parameters()

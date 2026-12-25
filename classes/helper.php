@@ -61,16 +61,17 @@ class mod_wordcards_helper {
                 new tabobject(mod_wordcards_module::STATE_TERMS,
                     new moodle_url('/mod/wordcards/view.php', ['id' => $cmid]),
                     get_string('tabdefinitions', 'mod_wordcards'), 'fa-dot-circle-o', true),
-
-                new tabobject(mod_wordcards_module::STATE_STEP1,
-                    new moodle_url('/mod/wordcards/activity.php', ['id' => $cmid, 'nextstep' => mod_wordcards_module::STATE_STEP1]),
-                    $tablabel, $tabicon, true)
             ];
+            if ($mod->is_step_used(mod_wordcards_module::STATE_STEP1)) {
+                $tabs[] = new tabobject(mod_wordcards_module::STATE_STEP1,
+                    new moodle_url('/mod/wordcards/activity.php', ['id' => $cmid, 'nextstep' => mod_wordcards_module::STATE_STEP1]),
+                    $tablabel, $tabicon, true);
+            }
         }
 
         //in free mode dont show practice steps
         if(!$isfreemode) {
-            if ($mod->get_mod()->{mod_wordcards_module::STATE_STEP2} != mod_wordcards_module::PRACTICETYPE_NONE) {
+            if ($mod->is_step_used(mod_wordcards_module::STATE_STEP2)) {
                 $practicetype = $mod->get_practicetype(mod_wordcards_module::STATE_STEP2);
                 $tablabel = utils::fetch_activity_tablabel($practicetype);
                 $tabicon = utils::fetch_activity_tabicon($practicetype);
@@ -80,7 +81,7 @@ class mod_wordcards_helper {
                     $tablabel, $tabicon, true);
             }
 
-            if ($mod->get_mod()->{mod_wordcards_module::STATE_STEP3} != mod_wordcards_module::PRACTICETYPE_NONE) {
+            if ($mod->is_step_used(mod_wordcards_module::STATE_STEP3)) {
                 $practicetype = $mod->get_practicetype(mod_wordcards_module::STATE_STEP3);
                 $tablabel = utils::fetch_activity_tablabel($practicetype);
                 $tabicon = utils::fetch_activity_tabicon($practicetype);
@@ -92,7 +93,7 @@ class mod_wordcards_helper {
             }
 
 
-            if ($mod->get_mod()->{mod_wordcards_module::STATE_STEP4} != mod_wordcards_module::PRACTICETYPE_NONE) {
+            if ($mod->is_step_used(mod_wordcards_module::STATE_STEP4)) {
                 $practicetype = $mod->get_practicetype(mod_wordcards_module::STATE_STEP4);
                 $tablabel = utils::fetch_activity_tablabel($practicetype);
                 $tabicon = utils::fetch_activity_tabicon($practicetype);
@@ -102,7 +103,7 @@ class mod_wordcards_helper {
                     $tablabel, $tabicon, true);
             }
 
-            if ($mod->get_mod()->{mod_wordcards_module::STATE_STEP5} != mod_wordcards_module::PRACTICETYPE_NONE) {
+            if ($mod->is_step_used(mod_wordcards_module::STATE_STEP5)) {
                 $practicetype = $mod->get_practicetype(mod_wordcards_module::STATE_STEP5);
                 $tablabel = utils::fetch_activity_tablabel($practicetype);
                 $tabicon = utils::fetch_activity_tabicon($practicetype);

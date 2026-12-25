@@ -69,6 +69,14 @@ $functions = array(
             'type'        => 'write',
             'ajax'        => true,
     ),
+    'mod_wordcards_complete_learn' => [
+        'classname'   => 'mod_wordcards_external',
+        'methodname'  => 'complete_learn',
+        'description' => 'Records that the user has been through the words, and which they already knew',
+        'capabilities' => 'mod/wordcards:view',
+        'type'        => 'write',
+        'ajax'        => true,
+    ],
     'mod_wordcards_submit_mform' => array(
                 'classname'   => 'mod_wordcards_external',
                 'methodname'  => 'submit_mform',

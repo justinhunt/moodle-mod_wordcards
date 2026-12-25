@@ -67,6 +67,15 @@ class mod_wordcards_module
     const PRACTICETYPE_WORDPREVIEW_REV = 14;
     const PRACTICETYPE_SCATTER_REV = 16;
 
+    /** @var string the step is finished */
+    const STEP_DONE = 'done';
+    /** @var string the step is the one to do now */
+    const STEP_NEXT = 'next';
+    /** @var string the step opens when the ones before it are finished */
+    const STEP_LOCKED = 'locked';
+    /** @var string the step can be looked at freely, by a teacher, and nothing is recorded */
+    const STEP_OPEN = 'open';
+
     protected static $states = [
         self::STATE_TERMS,
         self::STATE_STEP1,
@@ -648,7 +657,7 @@ class mod_wordcards_module
     public function get_latest_attempt()
     {
         global $USER, $DB;
-        $records = $DB->get_records('wordcards_progress', ['modid' => $this->get_id(), 'userid' => $USER->id], 'timecreated DESC', '*', 0, 1);
+        $records = $DB->get_records('wordcards_progress', ['modid' => $this->get_id(), 'userid' => $USER->id], 'timecreated DESC, id DESC', '*', 0, 1);
         if (!$records) {
             return false;
         } else {
@@ -744,7 +753,12 @@ class mod_wordcards_module
         if (!$record) {
             return [self::STATE_TERMS, null];
         } else {
-            return [$record->state, json_decode($record->statedata)];
+            $state = $record->state;
+            // The teacher may have removed the step the student was on, and Words Preview used to be a step.
+            if ($state != self::STATE_TERMS && $state != self::STATE_END && !$this->is_step_used($state)) {
+                $state = $this->get_next_step($state);
+            }
+            return [$state, json_decode($record->statedata)];
         }
     }
 
@@ -815,44 +829,196 @@ class mod_wordcards_module
         return $termcount;
     }
 
-    protected function has_completed_state($state)
-    {
-        global $DB, $USER;
+    /**
+     * Whether a practice step is part of the student's journey.
+     *
+     * Words Preview is not, because learning the words now includes choosing the ones already known.
+     *
+     * @param string $state one of the STATE_STEPx constants
+     * @return bool
+     */
+    public function is_step_used($state) {
+        $notsteps = [self::PRACTICETYPE_NONE, self::PRACTICETYPE_WORDPREVIEW, self::PRACTICETYPE_WORDPREVIEW_REV];
+        return preg_match('/^step[1-5]practicetype$/', $state) && !in_array((int) $this->mod->{$state}, $notsteps);
+    }
 
-        $sql = "SELECT COUNT('x')
-                  FROM {wordcards_terms} t
-                  JOIN {wordcards_associations} a
-                    ON a.termid = t.id
-                 WHERE a.userid = ?
-                   AND t.modid = ?
-                   AND t.deleted = 0
-                   AND a.successcount > 0";
+    /**
+     * The steps of the activity in order, starting with learning the words, and where the user is in them.
+     *
+     * @return stdClass[] each with state, status, practicetype, wordpool and grade (a percentage, or null if not finished)
+     */
+    public function get_steps() {
+        $isteacher = $this->can_manage() || $this->can_viewreports();
+        $attempt = $isteacher ? false : $this->get_latest_attempt();
+        [$current] = $this->get_state();
+        $currentposition = array_search($current, self::$states);
+        $hasreviewwords = $this->are_there_words_to_review();
 
-        switch ($state) {
-            case self::STATE_STEP1:
-                $termcount = $this->mod->step1termcount;
-                break;
-            case self::STATE_STEP2:
-                $termcount = $this->mod->step2termcount;
-                break;
-            case self::STATE_STEP3:
-                $termcount = $this->mod->step3termcount;
-                break;
-            case self::STATE_STEP4:
-                $termcount = $this->mod->step4termcount;
-                break;
-            case self::STATE_STEP5:
-                $termcount = $this->mod->step5termcount;
-                break;
-            default:
-                $termcount = 0;
+        $steps = [];
+        foreach (self::$states as $position => $state) {
+            if ($state != self::STATE_TERMS && !$this->is_step_used($state)) {
+                continue;
+            }
+            $step = (object) ['state' => $state, 'practicetype' => null, 'wordpool' => self::WORDPOOL_LEARN, 'grade' => null];
+            if ($isteacher) {
+                $step->status = self::STEP_OPEN;
+            } else if ($position < $currentposition) {
+                $step->status = self::STEP_DONE;
+            } else {
+                $step->status = $position == $currentposition ? self::STEP_NEXT : self::STEP_LOCKED;
+            }
+            if ($state != self::STATE_TERMS) {
+                $step->practicetype = (int) $this->get_practicetype($state);
+                // A review step practices the words of this activity until there are others to review.
+                $step->wordpool = $hasreviewwords ? $this->get_wordpool($state) : self::WORDPOOL_LEARN;
+                if ($step->status == self::STEP_DONE && $attempt) {
+                    $step->grade = (int) $attempt->{self::grade_field($state)};
+                }
+            }
+            $steps[] = $step;
+        }
+        return $steps;
+    }
+
+    /**
+     * Whether the user may open a step now.
+     *
+     * Finished steps can be done again until the whole attempt is finished. After that the student
+     * starts another attempt instead. The words can always be looked at again.
+     *
+     * @param string $state
+     * @return bool
+     */
+    public function can_open_step($state) {
+        if ($state == self::STATE_TERMS) {
+            return true;
+        }
+        if (!$this->is_step_used($state)) {
+            return false;
+        }
+        if ($this->can_manage() || $this->can_viewreports()) {
+            return true;
+        }
+        [$current] = $this->get_state();
+        return $current != self::STATE_END &&
+            array_search($state, self::$states) <= array_search($current, self::$states);
+    }
+
+    /**
+     * The column of the attempt that holds the grade of a step.
+     *
+     * @param string $state one of the STATE_STEPx constants
+     * @return string
+     */
+    protected static function grade_field($state) {
+        return 'grade' . substr($state, strlen('step'), 1);
+    }
+
+    /**
+     * Record that the user reached the end of a practice step.
+     *
+     * The first time saves the grade and opens the next step. Doing a finished step again changes
+     * nothing here: the first grade stands.
+     *
+     * @param string $state one of the STATE_STEPx constants
+     * @param int $correct how many answers were right
+     * @return bool false if the step was not open to the user
+     */
+    public function complete_step($state, $correct) {
+        global $DB;
+
+        // Nothing is recorded for teachers.
+        if ($this->can_manage() || $this->can_viewreports()) {
+            return true;
+        }
+        if (!$this->is_step_used($state)) {
+            return false;
+        }
+        [$current] = $this->get_state();
+        $position = array_search($state, self::$states);
+        $currentposition = array_search($current, self::$states);
+        if ($position != $currentposition) {
+            return $position < $currentposition;
         }
 
-        // Completed when there is enough successful associations.
-        // we could set passmark to 1 or half of termcount?
-        // $passmark = $termcount;
-        $passmark = 1;
-        return $DB->count_records_sql($sql, [$USER->id, $this->get_id()]) >= $passmark;
+        $termcount = (int) $this->fetch_step_termcount($state);
+        $grade = $termcount > 0 ? max(0, min(100, round($correct / $termcount * 100))) : 0;
+        $DB->set_field(constants::M_ATTEMPTSTABLE, self::grade_field($state), $grade, ['id' => $this->get_latest_attempt()->id]);
+        $this->move_to_state($this->get_next_step($state));
+        return true;
+    }
+
+    /**
+     * Record that the user has been through the words, and which of them they showed they already know.
+     *
+     * @param int[] $knowntermids
+     * @return bool
+     */
+    public function complete_learn(array $knowntermids = []) {
+        // Nothing is recorded for teachers.
+        if ($this->can_manage() || $this->can_viewreports()) {
+            return true;
+        }
+        [$current] = $this->get_state();
+        if ($current != self::STATE_TERMS) {
+            // Looking at the words again.
+            return true;
+        }
+
+        $knowntermids = $this->is_first_learn_pass() ? array_unique($knowntermids) : [];
+        if (count($knowntermids) > $this->get_max_known_words()) {
+            throw new invalid_parameter_exception('Too many words claimed as known');
+        }
+        $terms = $this->get_terms_with_learn_status();
+        if (array_diff($knowntermids, array_keys($terms))) {
+            throw new invalid_parameter_exception('A word claimed as known is not in this activity');
+        }
+
+        $this->mark_terms_as_seen();
+        foreach ($knowntermids as $termid) {
+            if (!$terms[$termid]->learned) {
+                $this->record_successful_learn($terms[$termid], true);
+            }
+        }
+        $this->move_to_state($this->get_next_step(self::STATE_TERMS));
+        return true;
+    }
+
+    /**
+     * Whether the user is going through the words for the first time, when they can say which they know.
+     *
+     * @return bool
+     */
+    public function is_first_learn_pass() {
+        if ($this->can_manage() || $this->can_viewreports()) {
+            return false;
+        }
+        [$current] = $this->get_state();
+        return $current == self::STATE_TERMS && count($this->get_attempts()) <= 1;
+    }
+
+    /**
+     * How many words the user may say they already know.
+     *
+     * @return int
+     */
+    public function get_max_known_words() {
+        return min(constants::M_MAXKNOWNWORDS, intdiv($this->get_terms_count(), 2));
+    }
+
+    /**
+     * Move the attempt to a state, and grade it if that finishes it.
+     *
+     * @param string $state
+     */
+    protected function move_to_state($state) {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        $this->set_state($state);
+        if ($state == self::STATE_END) {
+            require_once($CFG->dirroot . '/mod/wordcards/lib.php');
+            utils::update_finalgrade($this->get_id());
+        }
     }
 
     public function mark_terms_as_seen()
@@ -1181,29 +1347,29 @@ class mod_wordcards_module
     /**
      * Updates the states.
      *
-     * This checks whether the user should be jumping to the next state
-     * because they have completed what they had to.
+     * This checks whether the user should be jumping to the next state, because they have seen all
+     * the words or the step they were on was removed. A practice step is only finished by
+     * complete_step(), when the user gets to the end of it.
      *
      * @param string $requestedstate The state which the user is trying to move to.
      * @return void
      */
     protected function update_state($requestedstate)
     {
-        list($state) = $this->get_state();
-
-        if ($state == self::STATE_END) {
-            // Nothing to do.
+        // Nothing to do for teachers, who have no attempt.
+        if ($this->can_manage() || $this->can_viewreports()) {
             return;
+        }
 
-        } else if ($state == self::STATE_TERMS) {
+        [$state] = $this->get_state();
+        $attempt = $this->get_latest_attempt();
+        if ($state == self::STATE_TERMS) {
             if ($this->has_seen_all_terms()) {
-                $nextstep = $this->get_next_step(self::STATE_TERMS);
-                $this->set_state($nextstep);
+                $this->move_to_state($this->get_next_step(self::STATE_TERMS));
             }
-
-        } else if ($this->has_completed_state($state)) {
-            $nextstep = $this->get_next_step($state);
-            $this->set_state($nextstep);
+        } else if ($attempt->state != $state) {
+            // The step they were on is not used any more.
+            $this->move_to_state($state);
         }
     }
 
@@ -1259,74 +1425,15 @@ class mod_wordcards_module
 
     public function get_next_step($currentstep)
     {
-        global $USER, $DB;
-
-        // if we already ended, lets return that
-        if ($currentstep == self::STATE_END) {
-            return $currentstep;
-        }
-
-        // TODO: add any newly created steps to this array to add them to the search
-        $steps = [
-            self::STATE_TERMS,
-            self::STATE_STEP1,
-            self::STATE_STEP2,
-            self::STATE_STEP3,
-            self::STATE_STEP4,
-            self::STATE_STEP5,
-            self::STATE_END
-        ];
-        // init our search start flag and return value
-        $searching = false;
-        $nextstep = false;
-
-        // loop through the steps
-        foreach ($steps as $thisstep) {
-            if ($currentstep == $thisstep) {
-                $searching = true;
-                continue;
-            }
-            // we loop through till we are beyond the current step, and then we are "searching" for the next step
-            if ($searching) {
-                // if the next step is the end step, then so be it.
-                if ($thisstep == self::STATE_END) {
-                    $nextstep = $thisstep;
-                    break;
-                }
-                // check if we have words in the review pool, and if the currebt "next" activity is a "learn" or "review" one
-                // we stopped skipping activities if the review pool empty, and began usng learn terms: because grading got hard
-                $arewordstoreview = true;// $this->are_there_words_to_review();
-                $nextpracticetype = $this->mod->{$thisstep};//'step1practice' or 'step2practice' db field
-
-                // if not practice type was specified move on
-                if ($nextpracticetype == self::PRACTICETYPE_NONE) {
-                    continue;
-                }
-
-                // get next word poodl
-                $nextwordpool = self::get_wordpool($thisstep);
-
-                // if we have words in the review pool, then this step should be fine
-                if ($arewordstoreview) {
-                    $nextstep = $thisstep;
-                    break;
-
-                    // if we have no words in the review pool, we need a learn step, lets see if we have one
-                } else if ($nextwordpool == self::WORDPOOL_LEARN) {
-                    $nextstep = $thisstep;
-                    break;
-                } else {
-                    // we would continue if we need a learn activity, but $thisstep was a review activity
-                    continue;
+        $position = array_search($currentstep, self::$states);
+        if ($position !== false) {
+            foreach (array_slice(self::$states, $position + 1) as $state) {
+                if ($this->is_step_used($state)) {
+                    return $state;
                 }
             }
         }
-        // if we got no next step, then lets just jump to end
-        if (!$nextstep) {
-            $nextstep = self::STATE_END;
-        }
-        // return next step
-        return $nextstep;
+        return self::STATE_END;
     }
 
     public function are_there_words_to_review($userid = null)

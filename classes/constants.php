@@ -378,6 +378,9 @@ class constants {
     /** @var int push the learn mode card style to other activities */
     const M_PUSH_LEARNMODECARDS = 16;
 
+    /** @var int the most words a student can say they already know when learning the words */
+    const M_MAXKNOWNWORDS = 6;
+
     /**
      * @var int two sided flip cards, the card wordcards has always had. Stays the default so that
      * an activity built before the setting existed looks the same afterwards.

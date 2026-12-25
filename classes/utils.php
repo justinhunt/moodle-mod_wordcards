@@ -101,66 +101,6 @@ class utils
         return $phonetic;
     }
 
-    public static function update_stepgrade($modid, $correct)
-    {
-        global $DB, $USER;
-        $mod = \mod_wordcards_module::get_by_modid($modid);
-        $records = $DB->get_records(constants::M_ATTEMPTSTABLE, ['modid' => $modid, 'userid' => $USER->id], 'timecreated DESC');
-
-        if (!$records) {
-            return false;
-        }
-        $record = array_shift($records);
-        if (!$record) {
-            return false;
-        }
-
-        $field = false;
-        $termcount = 0;
-        switch ($record->state) {
-            case \mod_wordcards_module::STATE_STEP1:
-                $termcount = $mod->get_mod()->step1termcount;
-                $field = 'grade1';
-                break;
-            case \mod_wordcards_module::STATE_STEP2:
-                $termcount = $mod->get_mod()->step2termcount;
-                $field = 'grade2';
-                break;
-            case \mod_wordcards_module::STATE_STEP3:
-                $termcount = $mod->get_mod()->step3termcount;
-                $field = 'grade3';
-                break;
-            case \mod_wordcards_module::STATE_STEP4:
-                $termcount = $mod->get_mod()->step4termcount;
-                $field = 'grade4';
-                break;
-            case \mod_wordcards_module::STATE_STEP5:
-                $termcount = $mod->get_mod()->step5termcount;
-                $field = 'grade5';
-                break;
-            case \mod_wordcards_module::STATE_END:
-            case \mod_wordcards_module::STATE_TERMS:
-            default:
-                // do nothing
-                break;
-        }
-        if ($field && $termcount && $termcount > 0) {
-            $grade = round(($correct / $termcount) * 100, 0);
-            // It could be over 100 in the case of wordspreview -  a real bogey TBH.
-            if ($grade > 100) {
-                $grade = 100;
-            }
-            $DB->set_field(constants::M_ATTEMPTSTABLE, $field, $grade, ['id' => $record->id]);
-        } else {
-            // In the unusual case that the termcount = 0
-            if ($termcount == 0) {
-                $DB->set_field(constants::M_ATTEMPTSTABLE, $field, 0, ['id' => $record->id]);
-            }
-        }
-
-        return true;
-    }
-
     // recalculate all final grades
     public static function recalculate_final_grades($moduleinstance)
     {
