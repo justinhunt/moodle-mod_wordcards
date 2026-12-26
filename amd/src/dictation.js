@@ -13,8 +13,9 @@ define([
   'mod_wordcards/a4e',
   'mod_wordcards/keyboard',
   'mod_wordcards/pollyhelper',
-  'core/templates'
-], function($, Ajax, log, a4e, keyboard, polly, templates) {
+  'core/templates',
+  'mod_wordcards/stepgrade'
+], function($, Ajax, log, a4e, keyboard, polly, templates, stepgrade) {
 
   var app = {
     dryRun: false,
@@ -150,6 +151,7 @@ define([
       templates.render('mod_wordcards/feedback', tdata).then(
         function(html, js) {
           $("#results-inner").html(html);
+          stepgrade.refresh();
           // Add listeners for the "Add to my words" buttons.
           require(["mod_wordcards/mywords"], function(mywords) {
             mywords.initFromFeedbackPage();
@@ -164,14 +166,7 @@ define([
       console.log(data);
 
       if (!app.isFreeMode) {
-        Ajax.call([{
-          methodname: 'mod_wordcards_report_step_grade',
-          args: {
-            modid: app.modid,
-            step: app.step,
-            correct: tdata['totalcorrect']
-          }
-        }]);
+        stepgrade.save(app.modid, app.step, tdata['totalcorrect']);
       }
 
     },

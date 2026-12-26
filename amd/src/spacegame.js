@@ -24,8 +24,8 @@
  * @copyright  originally 2016 John Okely <john@moodle.com> , modified for Poodll 2023 Justin Hunt <justin@poodll.com>
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-define(['jquery', 'core/notification', 'mod_wordcards/a4e', 'core/log', 'core/templates','core/ajax'],
-    function($,  notification,a4e, log, templates,Ajax) {
+define(['jquery', 'core/notification', 'mod_wordcards/a4e', 'core/log', 'core/templates','core/ajax', 'mod_wordcards/stepgrade'],
+    function($,  notification,a4e, log, templates,Ajax, stepgrade) {
 
     class Rectangle {
         /**
@@ -921,6 +921,7 @@ define(['jquery', 'core/notification', 'mod_wordcards/a4e', 'core/log', 'core/te
                 function(html, js) {
 
                     $("#results-inner").html(html);
+                    stepgrade.refresh();
                     // Add listeners for the "Add to my words" buttons.
                     require(["mod_wordcards/mywords"], function(mywords) {
                         mywords.initFromFeedbackPage();
@@ -934,14 +935,7 @@ define(['jquery', 'core/notification', 'mod_wordcards/a4e', 'core/log', 'core/te
             };
 
             if (!app.isFreeMode) {
-                Ajax.call([{
-                    methodname: 'mod_wordcards_report_step_grade',
-                    args: {
-                        modid: app.modid,
-                        step: app.step,
-                        correct: tdata['totalcorrect']
-                    }
-                }]);
+                stepgrade.save(app.modid, app.step, tdata['totalcorrect']);
             }
 
 

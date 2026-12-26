@@ -32,8 +32,6 @@ $cmid = required_param('id', PARAM_INT);
 $nextstep = optional_param('nextstep', '', PARAM_ALPHANUMEXT);
 // request a reattempt
 $reattempt = optional_param('reattempt', 0, PARAM_INT);
-// cancel an attempt
-$cancelattempt = optional_param('cancelattempt', 0, PARAM_INT);
 // embed mode
 $embed = optional_param('embed', 0, PARAM_INT);
 
@@ -63,17 +61,6 @@ if ($reattempt) {
 if ($currentstate != mod_wordcards_module::STATE_TERMS && $mod->can_attempt()) {
     // The teacher may have added words since the student learned them.
     $mod->mark_terms_as_seen();
-}
-
-if ($cancelattempt) {
-    if ($currentstate !== mod_wordcards_module::STATE_END) {
-        $mod->remove_attempt();
-        // The menu takes the words as learned when they are all seen, so with no attempt left they become unseen.
-        if ($mod->get_latest_attempt() === false) {
-            $mod->mark_terms_as_unseen();
-        }
-    }
-    redirect($homeurl);
 }
 
 // The menu shows what the student can do now.
@@ -171,6 +158,11 @@ if ($islearnstep) {
     die;
 }
 
+// Finishing the last step finishes the attempt, so a student can not go straight on to do that step again.
+$islaststep = !$mod->can_manage() && !$mod->can_viewreports()
+    && $mod->get_next_step($currentstep) == mod_wordcards_module::STATE_END;
+$PAGE->requires->js_call_amd(constants::M_COMPONENT . '/stepgrade', 'init', [$islaststep]);
+
 echo $renderer->header();
 //Do we still need this?
 $heading = $renderer->heading($pagetitle, 3, 'main');
@@ -248,7 +240,6 @@ switch ($practicetype){
         echo $renderer->speechcards_page($mod, $definitions, constants::CURRENTMODE_STEPS, $currentstep);
         break;
 }
-echo $renderer->cancel_attempt_button($mod);
 
 // Add the ids of all terms in my words pool to the page markup so that JS can see them.
 $mywordspool = new \mod_wordcards\my_words_pool($course->id);

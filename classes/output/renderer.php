@@ -186,26 +186,6 @@ class renderer extends \plugin_renderer_base
         return $embed;
     }
 
-    public function cancel_attempt_button($mod)
-    {
-
-        // teachers can not attempt, so they cant quite attempts either
-        if ($mod->can_manage() || $mod->can_viewreports()) {
-            return "";
-        }
-
-        $data = [
-            'modid' => $mod->get_id(),
-            'cancelurl' => (new \moodle_url('/mod/wordcards/activity.php', [
-                'id' => $mod->get_cmid(),
-                'cancelattempt' => 1,
-                'embed' => $this->get_embed_flag(),
-            ]))->out(true),
-        ];
-        $this->page->requires->js_call_amd("mod_wordcards/cancel_attempt_button", 'init', [$data]);
-        return $this->render_from_template('mod_wordcards/cancel_attempt_button', $data);
-    }
-
     public function no_definitions_yet($mod)
     {
         $displaytext = $this->output->box_start();

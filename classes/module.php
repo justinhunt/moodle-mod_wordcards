@@ -1038,17 +1038,6 @@ class mod_wordcards_module
         }
     }
 
-    public function mark_terms_as_unseen()
-    {
-        global $DB, $USER;
-        $terms = self::get_terms();
-        foreach ($terms as $term) {
-            $params = ['userid' => $USER->id, 'termid' => $term->id];
-            $DB->delete_records('wordcards_seen', $params);
-        }
-    }
-
-
     public function has_seen_all_terms()
     {
         global $DB, $USER;
@@ -1237,23 +1226,6 @@ class mod_wordcards_module
             }
         }
 
-    }
-
-    // remove a partial attempt if the user selects "cancel_attempt"
-    public function remove_attempt()
-    {
-        global $DB;
-
-        // only cancel if we have a current attempt going
-        $latestattempt = $this->get_latest_attempt();
-        if (!$latestattempt) {
-            return false;
-        }
-        if ($latestattempt->state == self::STATE_END) {
-            return false;
-        }
-        $ret = $DB->delete_records(constants::M_ATTEMPTSTABLE, ['id' => $latestattempt->id]);
-        return $ret;
     }
 
     // force a reattempt that will then start them off on step1 (it will bump them up from terms step)

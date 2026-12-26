@@ -14,6 +14,12 @@
 
 <hr/>
 
+{{! stepgrade.js shows this when the score of a step could not be saved. }}
+<div class="wc-stepgrade-error" role="alert" data-region="stepgrade-error" hidden>
+  <p>{{#str}}steps_notsaved, mod_wordcards{{/str}}</p>
+  <button type="button" class="btn btn-primary" data-action="stepgrade-save">{{#str}}steps_saveagain, mod_wordcards{{/str}}</button>
+</div>
+
 <div id="try-again-or-next">
 
   <button style="width:50%;float:left;" id="wordcards-try-again" class="btn btn-danger btn-lg">

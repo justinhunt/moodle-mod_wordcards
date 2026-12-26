@@ -879,17 +879,6 @@ h3.list-of-words {
     margin-right: auto;
 }
 
-.mod_wordcards_cancelattempt_cont {
-    max-width: 1000px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-.mod_wordcards_cancelattempt_cont .cancel_attempt_button {
-    max-width: 250px;
-    /* float: right; */
-}
-
 #wordcards-answer-input {
     width: 100%;
     border-radius: 5px;
@@ -4116,4 +4105,24 @@ a.wc-step-next:hover {
     .wc-learn-know {
         padding-top: 20px;
     }
+}
+
+/* The end of a practice step, while its score is being saved. */
+
+.wc-stepgrade-error {
+    margin-bottom: 16px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #fde8e7;
+    text-align: center;
+}
+
+.wc-laststep #wordcards-try-again {
+    display: none;
+}
+
+.wc-laststep #wordcards-close-results {
+    float: none !important;
+    display: block;
+    margin: 0 auto;
 }
