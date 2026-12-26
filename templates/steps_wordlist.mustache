@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_wordcards/steps_wordlist
+
+    The list of words under the steps menu. a4e.js plays the audio of the wc-steps-say buttons.
+
+    Context variables required for this template:
+    * isteacher - teachers are not shown how far they have learned each word
+    * haspictures - whether any of the words has a picture
+    * langchooser - html of the definitions language chooser, optional
+    * words - each with id, term, definition (html), image, audio, ttsvoice, model_sentence, model_sentence_audio,
+      model_sentence_translation, isinmywords, learned, percent and status
+
+    Example context (json):
+    {
+        "isteacher": false,
+        "haspictures": false,
+        "langchooser": "",
+        "words": [
+            {"id": 1, "term": "tent", "definition": "a shelter", "image": "", "audio": "", "ttsvoice": "Amy",
+                "model_sentence": "We put up the tent.", "model_sentence_audio": "", "model_sentence_translation": "",
+                "isinmywords": false, "learned": false, "percent": 33, "status": "1 of 3"}
+        ]
+    }
+}}
+<div class="wc-words-header">
+    <h2>{{#str}}steps_wordlist, mod_wordcards{{/str}}</h2>
+    {{#langchooser}}
+    <div class="wc-words-language">
+        <label for="menumydefs_lang">{{#str}}steps_showdefinitionsin, mod_wordcards{{/str}}</label>
+        {{{langchooser}}}
+    </div>
+    {{/langchooser}}
+</div>
+<ul class="wc-words">
+    {{#words}}
+    <li class="wc-word {{#haspictures}}wc-word-pictures{{/haspictures}}">
+        {{#haspictures}}
+        <div class="wc-word-picture">{{#image}}<img src="{{image}}" alt="" loading="lazy">{{/image}}</div>
+        {{/haspictures}}
+        <div>
+            <h3>
+                {{term}}
+                <button type="button" class="wc-steps-say" data-modelaudio="{{audio}}" data-tts="{{term}}" data-ttsvoice="{{ttsvoice}}"
+                        title="{{#str}}playtermaudio, mod_wordcards{{/str}}" aria-label="{{#str}}playtermaudio, mod_wordcards{{/str}}: {{term}}">
+                    <i class="fa fa-volume-up" aria-hidden="true"></i>
+                </button>
+                {{>mod_wordcards/my_words_button}}
+            </h3>
+            <div class="wc-word-definition" dir="auto">{{{definition}}}</div>
+            {{#model_sentence}}
+            <div class="wc-word-sentence">
+                {{model_sentence}}
+                <button type="button" class="wc-steps-say" data-modelaudio="{{model_sentence_audio}}" data-tts="{{model_sentence}}" data-ttsvoice="{{ttsvoice}}"
+                        title="{{#str}}playsentenceaudio, mod_wordcards{{/str}}" aria-label="{{#str}}playsentenceaudio, mod_wordcards{{/str}}: {{term}}">
+                    <i class="fa fa-volume-up" aria-hidden="true"></i>
+                </button>
+                {{#model_sentence_translation}}<div dir="auto">{{model_sentence_translation}}</div>{{/model_sentence_translation}}
+            </div>
+            {{/model_sentence}}
+        </div>
+        {{^isteacher}}
+        <div class="wc-word-status {{#learned}}wc-word-learned{{/learned}}">
+            {{#learned}}<i class="fa fa-check" aria-hidden="true"></i>{{/learned}}
+            {{^learned}}<div class="wc-word-bar" aria-hidden="true"><i style="width: {{percent}}%"></i></div>{{/learned}}
+            {{status}}
+        </div>
+        {{/isteacher}}
+    </li>
+    {{/words}}
+</ul>
+<audio id="poodll_vocabplayer"></audio>

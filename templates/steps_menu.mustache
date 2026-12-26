@@ -1,0 +1,115 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_wordcards/steps_menu
+
+    The steps menu: how many words are learned, the steps in order, and the list of words.
+
+    Context variables required for this template:
+    * isteacher - teachers see every step open and a note, instead of progress
+    * title - the name of the activity, when the page does not print it
+    * learnedsummary - "3 of 10 words learned", as html
+    * segments - how far each word is learned, as percentages, highest first
+    * finished - set when every step is finished: message, tryagainurl and courseurl (both optional)
+    * freemodeurl - set when free mode is open to the user
+    * steps - each with name, activity, icon, status (done, next, locked or open), statustext, and url if it can be opened
+
+    The rest is for mod_wordcards/steps_wordlist.
+
+    Example context (json):
+    {
+        "isteacher": false,
+        "title": "",
+        "total": 2,
+        "learnedsummary": "<b>1</b> of 2 words learned",
+        "segments": [100, 33],
+        "finished": false,
+        "steps": [
+            {"name": "Learn Words", "activity": "Meet the new words", "icon": "fa-check", "status": "done",
+                "statustext": "Done. View again", "url": "#"},
+            {"name": "Practice 1", "activity": "Choose the Answer", "icon": "fa-bars", "status": "next",
+                "statustext": "Start", "url": "#"},
+            {"name": "Practice 2", "activity": "Space Game", "icon": "fa-lock", "status": "locked",
+                "statustext": "Locked", "url": ""}
+        ],
+        "haspictures": false,
+        "words": [
+            {"id": 1, "term": "tent", "definition": "a shelter", "ttsvoice": "Amy", "learned": true, "percent": 100,
+                "status": "Learned"}
+        ]
+    }
+}}
+<div class="wc-steps">
+    <section class="wc-steps-menu">
+        {{#title}}<h2 class="wc-steps-title">{{title}}</h2>{{/title}}
+        {{#finished}}
+        <div class="wc-steps-finished">
+            {{>mod_wordcards/steps_medal}}
+            <div>
+                <h2>{{#str}}steps_finished, mod_wordcards{{/str}}</h2>
+                <p>{{message}}</p>
+                <div class="wc-steps-actions">
+                    {{#tryagainurl}}
+                    <a class="wc-steps-btn" href="{{tryagainurl}}" data-modal="confirmation"
+                       data-modal-title-str='["reattempttitle", "mod_wordcards"]'
+                       data-modal-content-str='["reattemptbody", "mod_wordcards"]'
+                       data-modal-yes-button-str='["reattempt", "mod_wordcards"]'
+                       data-modal-destination="{{tryagainurl}}">{{#str}}try_again, mod_wordcards{{/str}}</a>
+                    {{/tryagainurl}}
+                    {{#freemodeurl}}
+                    <a class="wc-steps-btn wc-steps-btn-alt" href="{{freemodeurl}}">{{#str}}freemode, mod_wordcards{{/str}}</a>
+                    {{/freemodeurl}}
+                    {{#courseurl}}
+                    <a class="wc-steps-btn wc-steps-btn-alt" href="{{courseurl}}">{{#str}}backtocourse, mod_wordcards{{/str}}</a>
+                    {{/courseurl}}
+                </div>
+            </div>
+        </div>
+        {{/finished}}
+        {{#isteacher}}
+        <p class="wc-steps-note">{{#str}}steps_teachernote, mod_wordcards{{/str}}</p>
+        {{/isteacher}}
+        {{^isteacher}}
+        <div class="wc-steps-summary">
+            <div>{{{learnedsummary}}}</div>
+            <div class="wc-steps-segments" style="--wc-words: {{total}}" aria-hidden="true">
+                {{#segments}}<i style="--wc-percent: {{.}}%"></i>{{/segments}}
+            </div>
+        </div>
+        {{/isteacher}}
+        <ol class="wc-steps-list">
+            {{#steps}}
+            <li>
+                {{#url}}<a class="wc-step wc-step-{{status}}" href="{{url}}">{{/url}}
+                {{^url}}<div class="wc-step wc-step-{{status}}">{{/url}}
+                    <span class="wc-step-icon"><i class="fa {{icon}}" aria-hidden="true"></i></span>
+                    <strong class="wc-step-name">{{name}}</strong>
+                    <span class="wc-step-activity">{{activity}}</span>
+                    <span class="wc-step-status">{{statustext}}</span>
+                {{#url}}</a>{{/url}}
+                {{^url}}</div>{{/url}}
+            </li>
+            {{/steps}}
+        </ol>
+        {{^finished}}{{#freemodeurl}}
+        <div class="wc-steps-actions">
+            <a class="wc-steps-btn wc-steps-btn-alt" href="{{freemodeurl}}">{{#str}}freemode, mod_wordcards{{/str}}</a>
+        </div>
+        {{/freemodeurl}}{{/finished}}
+    </section>
+    {{>mod_wordcards/steps_wordlist}}
+</div>

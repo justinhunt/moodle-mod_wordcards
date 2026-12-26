@@ -30,8 +30,8 @@ use mod_wordcards\constants;
 $cmid = required_param('id', PARAM_INT);
 // the step that the user is requesting
 $nextstep = optional_param('nextstep', '', PARAM_ALPHANUMEXT);
-// the most recent step they came from
-$oldstep = optional_param('oldstep', mod_wordcards_module::STATE_TERMS, PARAM_TEXT);
+// The student has been through the words.
+$learned = optional_param('learned', 0, PARAM_BOOL);
 
 // request a reattempt
 $reattempt = optional_param('reattempt', 0, PARAM_INT);
@@ -44,72 +44,57 @@ $mod = mod_wordcards_module::get_by_cmid($cmid);
 $course = $mod->get_course();
 $cm = $mod->get_cm();
 
-$PAGE->set_url('/mod/wordcards/activity.php', ['id' => $cmid, 'oldstep' => $oldstep, 'nextstep' => $nextstep, 'embed' => $embed]);
+$PAGE->set_url('/mod/wordcards/activity.php', ['id' => $cmid, 'nextstep' => $nextstep, 'embed' => $embed]);
 require_login($course, true, $cm);
 $mod->require_view();
 
-// create a new attempt and set it to STATE_TERMS (which should be bumped up to STATE_STEP1 shortly after)
-if($mod->can_attempt()){
-    // mark all terms as seen
-    // we do this even on re-attempts, because terms may be inserted by sneaky teachers
-    $mod->mark_terms_as_seen();
+$homeurl = new moodle_url('/mod/wordcards/view.php', ['id' => $cm->id, 'embed' => $embed]);
 
-    if($reattempt) {
-        $mod->create_reattempt();
+// Links that change something need the session key. Without it, as from a bookmark, they only lead to the menu.
+$sesskey = optional_param('sesskey', '', PARAM_RAW);
+$hassesskey = $sesskey !== '' && confirm_sesskey($sesskey);
+
+if ($reattempt) {
+    if ($hassesskey && $mod->can_attempt() && $mod->create_reattempt()) {
+        // Learning the words stays done, even if the teacher has added some since.
+        $mod->mark_terms_as_seen();
     }
+    redirect($homeurl);
 }
 
-// fetch current step
-list($currentstate) = $mod->get_state();
+if ($learned) {
+    if ($hassesskey) {
+        $mod->complete_learn();
+    }
+    redirect($homeurl);
+}
 
-// is teacher?
-$isteacher = ($mod->can_manage() || $mod->can_viewreports());
+[$currentstate] = $mod->get_state();
+if ($currentstate != mod_wordcards_module::STATE_TERMS && $mod->can_attempt()) {
+    // The teacher may have added words since the student learned them.
+    $mod->mark_terms_as_seen();
+}
 
-// cancel attempt?
-// must be not a reattempt (url fiddling by someone) and not on END or TERM. But a teacher is always on END so we let teachers through
-// because they may be in "switch role to student" mode
-if (!$reattempt && $cancelattempt) {
-
+if ($cancelattempt) {
     if ($currentstate !== mod_wordcards_module::STATE_END) {
-            $mod->remove_attempt();
-            // if there is no attempt, then when view calls "resume_progress" it will create a new attempt because all the terms are seen
-            // so in that case we mark them as unseen
+        $mod->remove_attempt();
+        // The menu takes the words as learned when they are all seen, so with no attempt left they become unseen.
         if ($mod->get_latest_attempt() === false) {
             $mod->mark_terms_as_unseen();
         }
-        redirect(new moodle_url('/mod/wordcards/view.php', ['id' => $cm->id, 'embed' => $embed]));
     }
+    redirect($homeurl);
 }
 
-
-
-// We use the requested step if it is open to the user: any step for a teacher, and for a student the
-// step they are up to or one they have finished. Otherwise we use the step they are up to.
-// $currentstate = the latest step they have access to
-// $currentstep = the step we have agreed to display
-if ($isteacher && !$mod->is_step_used($nextstep)) {
-    // The link may be to a step that is not used, so go to the first one after it.
-    $currentstep = $mod->get_next_step($nextstep ?: mod_wordcards_module::STATE_TERMS);
-} else if ($currentstate != mod_wordcards_module::STATE_TERMS && $mod->can_open_step($nextstep)) {
-    $currentstep = $nextstep;
-} else {
-    $mod->resume_progress($currentstate);
-    [$currentstep] = $mod->get_state();
+// The menu shows what the student can do now.
+if (!$mod->can_open_step($nextstep)) {
+    redirect($homeurl);
 }
-
-// Redirect to finished if this state end.
-if ($currentstep == mod_wordcards_module::STATE_END) {
-    redirect(new moodle_url('/mod/wordcards/finish.php', ['id' => $cm->id, 'embed' => $embed, 'sesskey' => sesskey()]));
-}
-
-
-// Do we need this anymore?
-if ($currentstep == mod_wordcards_module::STATE_TERMS) {
-    redirect(new moodle_url('/mod/wordcards/view.php', ['id' => $cm->id, 'embed' => $embed]));
-}
+$currentstep = $nextstep;
+$islearnstep = $currentstep == mod_wordcards_module::STATE_TERMS;
 
 // Get our practicetype and wordpool.
-$practicetype = $mod->get_practicetype($currentstep);
+$practicetype = $islearnstep ? mod_wordcards_module::PRACTICETYPE_NONE : $mod->get_practicetype($currentstep);
 $wordpool = $mod->get_wordpool($currentstep);
 
 // If its  review type and we have no review words, we just use a learn pool.
@@ -123,7 +108,9 @@ if($wordpool == mod_wordcards_module::WORDPOOL_REVIEW) {
 
 // depending on wordpool set page title
 //$pagetitle = format_string($mod->get_mod()->name, true, $course->id);
-if ($wordpool == mod_wordcards_module::WORDPOOL_REVIEW) {
+if ($islearnstep) {
+    $pagetitle = get_string('steps_learnwords', 'mod_wordcards');
+} else if ($wordpool == mod_wordcards_module::WORDPOOL_REVIEW) {
     $pagetitle = get_string('reviewactivity', 'mod_wordcards');
 } else {
     $pagetitle = get_string('learnactivity', 'mod_wordcards');
@@ -182,6 +169,11 @@ if (!empty($credentialserror)) {
     die;
 }
 
+if ($islearnstep) {
+    $PAGE->requires->css(new moodle_url('/mod/wordcards/freemode.css'));
+    $PAGE->requires->js_call_amd(constants::M_COMPONENT . '/mywords', 'init', []);
+}
+
 echo $renderer->header();
 //Do we still need this?
 $heading = $renderer->heading($pagetitle, 3, 'main');
@@ -196,6 +188,31 @@ if( $CFG->version < 2022041900) {
 }
 
 echo $renderer->navigation($mod, $currentstep);
+
+if ($islearnstep) {
+    $terms = $mod->get_terms();
+    if (empty($terms)) {
+        echo $renderer->no_definitions_yet($mod);
+    } else {
+        $learndata = $renderer->definitions_page_data($mod, $terms, $embed);
+        $learndata['embed'] = $embed;
+        $learndata['isstepsmode'] = 1;
+        $learndata['nextaction'] = 'learned';
+        $learndata['nexturl'] = (new moodle_url('/mod/wordcards/activity.php', [
+            'id' => $cm->id,
+            'learned' => 1,
+            'embed' => $embed,
+            'sesskey' => sesskey(),
+        ]))->out(false);
+        if ($mod->get_mod()->showlangchooser) {
+            $learndata['langchooser'] = $renderer->language_chooser($mod->get_mod()->deflanguage);
+        }
+        echo $renderer->render_from_template('mod_wordcards/definitions_page', $learndata);
+    }
+    echo $renderer->footer();
+    die;
+}
+
 // get wordpool
 switch ($practicetype){
 

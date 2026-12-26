@@ -27,6 +27,7 @@ define([
       this.dryRun = props.dryRun;
       this.nexturl = props.nexturl;
       this.modid = props.modid;
+      this.step = props.step;
       this.lcoptions=props.lcoptions;
       this.isFreeMode = props.isfreemode;
       var configcontrol = $(theid).get(0);
@@ -193,6 +194,7 @@ define([
           methodname: 'mod_wordcards_report_step_grade',
           args: {
             modid: app.modid,
+            step: app.step,
             correct: tdata['totalcorrect']
           }
         }]);

@@ -281,16 +281,7 @@ class renderer extends \plugin_renderer_base
         $optshtml = \html_writer::tag('input', '', ['id' => $widgetid, 'type' => 'hidden', 'value' => $jsonstring]);
 
         if ($currentstep) {
-            $nextstep = $mod->get_next_step($currentstep);
-            $nexturl = (new \moodle_url(
-                '/mod/wordcards/activity.php',
-                [
-                    'id' => $mod->get_cmid(),
-                    'oldstep' => $currentstep,
-                    'nextstep' => $nextstep,
-                    'embed' => $this->get_embed_flag()
-                ]
-            ))->out(true);
+            $nexturl = $this->steps_home_url($mod);
         } else {
             // In Freemode we will not have a next or current step, so we pass an empty next URL to JS.
             $nexturl = '';
@@ -303,6 +294,7 @@ class renderer extends \plugin_renderer_base
             'ttslanguage' => $mod->get_mod()->ttslanguage,
             'dryRun' => $mod->can_manage() && ($currentmode == constants::CURRENTMODE_STEPS),
             'nexturl' => $nexturl,
+            'step' => $currentstep,
             'region' => $config->awsregion,
             'token' => $token,
             'owner' => hash('md5', $USER->username),
@@ -360,66 +352,214 @@ class renderer extends \plugin_renderer_base
         return $optshtml . $activityhtml;
     }
 
-    public function finish_page(\mod_wordcards_module $mod)
-    {
-        global $CFG;
+    /**
+     * The address of the steps menu, where the user goes back to after each step.
+     *
+     * @param \mod_wordcards_module $mod
+     * @return string
+     */
+    public function steps_home_url(\mod_wordcards_module $mod): string {
+        return (new \moodle_url('/mod/wordcards/view.php', [
+            'id' => $mod->get_cmid(),
+            'embed' => $this->get_embed_flag(),
+        ]))->out(false);
+    }
 
-        $data = [
-            'canmanage' => $mod->can_manage(),
-            'modid' => $mod->get_id(),
-            'freemodeurl' => $CFG->wwwroot . '/mod/wordcards/freemode.php?id=' . $mod->get_cmid() . '&embed=' . $this->get_embed_flag(),
-            'canfreemode' => $mod->can_free_mode(),
+    /**
+     * The steps menu, with the list of words under it.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param array $terms the words of the activity
+     * @return string HTML
+     */
+    public function steps_home(\mod_wordcards_module $mod, array $terms): string {
+        global $USER;
+        $config = get_config(constants::M_COMPONENT);
+        $this->page->requires->js_call_amd(constants::M_COMPONENT . '/a4e', 'init_audio', [
+            utils::fetch_token($config->apiuser, $config->apisecret),
+            $config->awsregion,
+            hash('md5', $USER->username),
+            utils::get_cloud_poodll_server(),
+        ]);
+        return $this->render_from_template(constants::M_COMPONENT . '/steps_menu', $this->steps_home_data($mod, $terms));
+    }
+
+    /**
+     * The data for the steps menu: progress, the steps, and the list of words.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param array $terms the words of the activity
+     * @return array
+     */
+    public function steps_home_data(\mod_wordcards_module $mod, array $terms): array {
+        $isteacher = $mod->can_manage() || $mod->can_viewreports();
+        $embed = $this->get_embed_flag();
+        $finished = $mod->has_user_finished_latest_attempt();
+        $words = $this->steps_word_data($mod, $terms);
+        $total = count($words);
+        $learned = count(array_filter(array_column($words, 'learned')));
+        $segments = array_column($words, 'percent');
+        rsort($segments);
+
+        $freemodeurl = '';
+        if ($mod->can_free_mode() && ($isteacher || $mod->has_user_finished_an_attempt())) {
+            $freemodeurl = (new \moodle_url('/mod/wordcards/freemode.php', [
+                'id' => $mod->get_cmid(),
+                'embed' => $embed,
+            ]))->out(false);
+        }
+
+        return [
+            'isteacher' => $isteacher,
+            // The page prints the name of the activity itself, except in the layouts without a header.
+            'title' => $embed ? format_string($mod->get_mod()->name) : '',
+            'total' => $total,
+            'learnedsummary' => get_string('steps_wordslearned', constants::M_COMPONENT, [
+                'learned' => \html_writer::tag('b', $learned),
+                'total' => $total,
+            ]),
+            'segments' => $segments,
+            'steps' => $this->steps_card_data($mod, $finished),
+            'finished' => $finished ? $this->steps_finished_data($mod, $learned, $total) : false,
+            'freemodeurl' => $freemodeurl,
+            'words' => $words,
+            'haspictures' => !empty(array_filter(array_column($words, 'image'))),
+            'langchooser' => $mod->get_mod()->showlangchooser ?
+                $this->language_chooser($mod->get_mod()->deflanguage, 'wc-steps') : '',
         ];
+    }
 
-        if ($this->get_embed_flag() == 0) {
-            $data['courseurl'] = $CFG->wwwroot . '/course/view.php?id=' . $this->page->course->id . '#section-' . $mod->get_cm()->sectionnum;
-        }
-
-        // attempt info
-        $canattempt = $mod->can_attempt();
-        if ($canattempt) {
-            $data['reattempturl'] = $CFG->wwwroot . '/mod/wordcards/view.php?id=' . $mod->get_cmid() . '&embed=' . $this->get_embed_flag();
-        }
-
-        // if we have a latest attempt, we need STARS!!!
-        // teachers attempts are not saved, so they have no score when they get to the finished page
-        $latestattempt = $mod->get_latest_attempt();
-        if ($latestattempt) {
-
-            // final score
-            $data['hasscore'] = true;
-            $data['total'] = $latestattempt->totalgrade;
-
-            // total rating
-            [$totalyellowstars, $totalgraystars] = utils::get_stars($latestattempt->totalgrade);
-            $data['totalyellowstars'] = $totalyellowstars;
-            $data['totalgraystars'] = $totalgraystars;
-
-            // each steps rating
-            $ratingitems = [];
-            for ($x = 1; $x < 6; $x++) {
-                $practicetype = (int) $mod->get_mod()->{'step' . $x . 'practicetype'};
-                switch ($practicetype) {
-                    case \mod_wordcards_module::PRACTICETYPE_NONE:
-                    case \mod_wordcards_module::PRACTICETYPE_WORDPREVIEW:
-                    case \mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV:
-                        // Skip these practictype as they do not have a rating.
-                        break;
-                    default:
-                        $ratingitem = new \stdClass();
-                        $ratingitem->grade = $latestattempt->{"grade" . $x};
-                        $ratingitem->icon = utils::fetch_activity_tabicon($practicetype);
-                        $ratingitem->title = utils::get_practicetype_label($practicetype);
-                        [$yellowstars, $graystars] = utils::get_stars($ratingitem->grade);
-                        $ratingitem->yellowstars = $yellowstars;
-                        $ratingitem->graystars = $graystars;
-                        $ratingitems[] = $ratingitem;
-                }
+    /**
+     * The data for the card of each step on the steps menu.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param bool $finished whether the student has finished every step
+     * @return array
+     */
+    protected function steps_card_data(\mod_wordcards_module $mod, bool $finished): array {
+        $cards = [];
+        foreach ($mod->get_steps() as $number => $step) {
+            $islearn = $step->state == \mod_wordcards_module::STATE_TERMS;
+            if ($islearn) {
+                $name = get_string('steps_learnwords', constants::M_COMPONENT);
+                $activity = get_string('steps_learnwords_desc', constants::M_COMPONENT);
+                $icon = 'fa-clone';
+            } else {
+                $isreview = $step->wordpool == \mod_wordcards_module::WORDPOOL_REVIEW;
+                $name = get_string($isreview ? 'steps_review' : 'steps_practice', constants::M_COMPONENT, $number);
+                $activity = utils::get_practicetype_label(utils::get_base_practicetype($step->practicetype));
+                $icon = utils::fetch_activity_tabicon($step->practicetype);
             }
-            $data['ratingitems'] = $ratingitems;
+
+            switch ($step->status) {
+                case \mod_wordcards_module::STEP_LOCKED:
+                    $icon = 'fa-lock';
+                    $statuskey = 'steps_locked';
+                    break;
+                case \mod_wordcards_module::STEP_DONE:
+                    $icon = 'fa-check';
+                    $statuskey = $islearn ? 'steps_doneview' : ($finished ? 'steps_done' : 'steps_doneagain');
+                    break;
+                case \mod_wordcards_module::STEP_OPEN:
+                    $statuskey = 'steps_open';
+                    break;
+                default:
+                    $statuskey = 'steps_start';
+            }
+
+            $cards[] = [
+                'name' => $name,
+                'activity' => $activity,
+                'icon' => $icon,
+                'status' => $step->status,
+                'statustext' => get_string($statuskey, constants::M_COMPONENT, $step->grade),
+                'url' => $mod->can_open_step($step->state) ? (new \moodle_url('/mod/wordcards/activity.php', [
+                    'id' => $mod->get_cmid(),
+                    'nextstep' => $step->state,
+                    'embed' => $this->get_embed_flag(),
+                ]))->out(false) : '',
+            ];
+        }
+        return $cards;
+    }
+
+    /**
+     * The data for each word on the steps menu.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param array $terms the words of the activity
+     * @return array
+     */
+    protected function steps_word_data(\mod_wordcards_module $mod, array $terms): array {
+        $mywordspool = new my_words_pool($mod->get_course()->id);
+        $learnpoint = max(1, (int) $mod->get_mod()->learnpoint);
+        $words = [];
+        foreach ($mod->insert_learned_state($terms) as $term) {
+            $count = min($learnpoint, (int) ($term->successcount ?? 0));
+            $learned = $count >= $learnpoint;
+            if ($learned) {
+                $status = get_string(empty($term->selfclaim) ? 'learned' : 'steps_known', constants::M_COMPONENT);
+            } else if ($count) {
+                $status = get_string('steps_wordprogress', constants::M_COMPONENT, ['count' => $count, 'total' => $learnpoint]);
+            } else {
+                $status = get_string('steps_notyet', constants::M_COMPONENT);
+            }
+            $isautovoice = $term->ttsvoice == 'Auto' || $term->ttsvoice == '';
+            $words[] = [
+                'id' => $term->id,
+                'term' => $term->term,
+                'definition' => $term->definition,
+                'image' => $term->image,
+                'audio' => $term->audio,
+                'ttsvoice' => $isautovoice ? utils::fetch_auto_voice($mod->get_mod()->ttslanguage) : $term->ttsvoice,
+                'model_sentence' => $term->model_sentence,
+                'model_sentence_audio' => $term->model_sentence_audio,
+                'model_sentence_translation' => $term->model_sentence_translation ?? '',
+                'isinmywords' => $mywordspool->has_term($term->id),
+                'learned' => $learned,
+                'percent' => round($count / $learnpoint * 100),
+                'status' => $status,
+            ];
+        }
+        return $words;
+    }
+
+    /**
+     * The data for the message on the steps menu when every step is finished.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param int $learned how many words the student has learned
+     * @param int $total how many words there are
+     * @return array
+     */
+    protected function steps_finished_data(\mod_wordcards_module $mod, int $learned, int $total): array {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+
+        $canattempt = $mod->can_attempt();
+        $message = [get_string('steps_yourscore', constants::M_COMPONENT, (int) $mod->get_latest_attempt()->totalgrade)];
+        if ($learned >= $total) {
+            $message[] = get_string('steps_learnedall', constants::M_COMPONENT, $total);
+        } else {
+            $message[] = get_string('steps_learnedsome', constants::M_COMPONENT, ['learned' => $learned, 'total' => $total]);
+            if ($canattempt) {
+                $message[] = get_string('steps_learnrest', constants::M_COMPONENT);
+            }
         }
 
-        return $this->render_from_template('mod_wordcards/finish_page', $data);
+        $data = ['message' => implode(' ', $message), 'tryagainurl' => '', 'courseurl' => ''];
+        if ($canattempt) {
+            $data['tryagainurl'] = (new \moodle_url('/mod/wordcards/activity.php', [
+                'id' => $mod->get_cmid(),
+                'reattempt' => 1,
+                'embed' => $this->get_embed_flag(),
+                'sesskey' => sesskey(),
+            ]))->out(false);
+        }
+        if ($this->get_embed_flag() == 0) {
+            $data['courseurl'] = course_get_url($mod->get_course(), $mod->get_cm()->sectionnum)->out(false);
+        }
+        return $data;
     }
 
     public function push_recorder()
@@ -450,8 +590,7 @@ class renderer extends \plugin_renderer_base
         $optshtml = \html_writer::tag('input', '', ['id' => $widgetid, 'type' => 'hidden', 'value' => $jsonstring]);
 
         if ($currentstep) {
-            $nextstep = $mod->get_next_step($currentstep);
-            $nexturl = (new \moodle_url('/mod/wordcards/activity.php', ['id' => $mod->get_cmid(), 'oldstep' => $currentstep, 'nextstep' => $nextstep]))->out(true);
+            $nexturl = $this->steps_home_url($mod);
         } else {
             // In Freemode we will not have a next or current step, so we pass an empty next URL to JS.
             $nexturl = '';
@@ -463,6 +602,7 @@ class renderer extends \plugin_renderer_base
         $opts['widgetid'] = $widgetid;
         $opts['dryRun'] = $mod->can_manage() && ($currentmode == constants::CURRENTMODE_STEPS);
         $opts['nexturl'] = $nexturl;
+        $opts['step'] = $currentstep;
         $opts['token'] = $token;
         $opts['owner'] = hash('md5', $USER->username);
         $opts['cloudpoodllurl'] = utils::get_cloud_poodll_server();
@@ -512,8 +652,7 @@ class renderer extends \plugin_renderer_base
         $widgetid = \html_writer::random_id();
 
         // next url
-        $nextstep = $mod->get_next_step($currentstep);
-        $nexturl = (new \moodle_url('/mod/wordcards/activity.php', ['id' => $mod->get_cmid(), 'oldstep' => $currentstep, 'nextstep' => $nextstep]))->out(true);
+        $nexturl = $this->steps_home_url($mod);
 
         // make sure each definition has a voice
         foreach ($definitions as $def) {
@@ -529,6 +668,7 @@ class renderer extends \plugin_renderer_base
         $opts['widgetid'] = $widgetid;
         $opts['dryRun'] = $mod->can_manage() && ($currentmode == constants::CURRENTMODE_STEPS);
         $opts['nexturl'] = $nexturl;
+        $opts['step'] = $currentstep;
         $opts['language'] = $mod->get_mod()->ttslanguage;
         $opts['region'] = $region;
         $opts['token'] = $token;
@@ -600,18 +740,23 @@ class renderer extends \plugin_renderer_base
 
     }
 
-    public function navigation(\mod_wordcards_module $mod, $currentstate, $navdisabled = false)
+    public function navigation(\mod_wordcards_module $mod, $currentstate)
     {
+        if (!$mod->can_manage() && !$mod->can_viewreports()) {
+            // Students go from step to step on the steps menu.
+            return $this->render_from_template(constants::M_COMPONENT . '/steps_back', ['url' => $this->steps_home_url($mod)]);
+        }
+
         $embed = $this->get_embed_flag();
         $tabtree = \mod_wordcards_helper::get_tabs($mod, $currentstate, $embed);
-        if (($mod->can_manage() || $mod->can_viewreports()) && $embed !== 2) {
+        if ($embed !== 2) {
             // Teachers see the tabs, as normal tabs.
             return $this->render($tabtree);
         }
 
         $seencurrent = false;
         $step = 1;
-        $tabs = array_map(function ($tab) use ($seencurrent, $currentstate, &$step, $tabtree, $navdisabled) {
+        $tabs = array_map(function ($tab) use ($seencurrent, $currentstate, &$step, $tabtree) {
             $current = $tab->id == $currentstate;
             $seencurrent = $current || $seencurrent;
             $icon = $tab->title;
@@ -624,7 +769,7 @@ class renderer extends \plugin_renderer_base
                 'title' => '',
                 'icon' => $icon,
                 'current' => $tab->selected,
-                'inactive' => $tab->inactive || $navdisabled,
+                'inactive' => $tab->inactive,
                 'last' => $step == count($tabtree->subtree),
                 'step' => $step++,
             ];

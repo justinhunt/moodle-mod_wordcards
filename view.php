@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Displays the definitions.
+ * Displays the steps menu and the list of words.
  *
  * @package    mod_wordcards
  * @author     Frédéric Massart - FMCorz.net
@@ -35,7 +35,6 @@ $embed = optional_param('embed', 0, PARAM_INT);
 $mod = mod_wordcards_module::get_by_cmid($cmid);
 $course = $mod->get_course();
 $cm = $mod->get_cm();
-$currentstate = mod_wordcards_module::STATE_TERMS;
 
 // Allow login through an authentication token.
 $userid = optional_param('user_id', null, PARAM_ALPHANUMEXT);
@@ -71,7 +70,7 @@ switch ($mod->get_mod()->journeymode ) {
 
 
 $mod->require_view();
-$mod->resume_progress($currentstate);
+$mod->update_state();
 $moduleinstance = $mod->get_mod();
 
 // trigger module viewed event
@@ -104,8 +103,6 @@ if ($moduleinstance->foriframe==1  || $embed == 1) {
 
 $renderer = $PAGE->get_renderer('mod_wordcards');
 $PAGE->requires->js_call_amd(constants::M_COMPONENT . "/mywords", 'init', []);
-// $PAGE->requires->js_call_amd(constants::M_COMPONENT . "/cardactions", 'init', []);
-$PAGE->requires->css(new moodle_url('/mod/wordcards/freemode.css'));
 
 // Without working Poodll API credentials this activity cannot run. Administrators get an in page
 // setup panel, everybody else gets an explanation. This is checked before the activity data is
@@ -116,21 +113,6 @@ if (!empty($credentialserror)) {
     echo $renderer->show_cbcredentials_setup($PAGE->url, $credentialserror);
     echo $renderer->footer();
     die;
-}
-
-// prepare definitions data (which also outputs AMD )
-$definitions = $mod->get_terms();
-if (empty($definitions)) {
-    $definitionsdata = [];
-} else {
-    $definitionsdata = $renderer->definitions_page_data($mod, $definitions, $embed);
-}
-//add embed to definitions data
-$definitionsdata['embed'] = $embed;
-
-// add lang chooser to definitions data
-if ($mod->get_mod()->showlangchooser) {
-    $definitionsdata['langchooser'] = $renderer->language_chooser($mod->get_mod()->deflanguage);
 }
 
 // begin HTML output
@@ -171,14 +153,14 @@ if ( $CFG->version < 2022041900) {
         echo $renderer->box($moduleintro, 'generalbox', 'intro');
     }
 }
-echo $renderer->navigation($mod, $currentstate);
+if ($mod->can_manage() || $mod->can_viewreports()) {
+    echo $renderer->navigation($mod, mod_wordcards_module::STATE_TERMS);
+}
 
-
-// do definitions
-if (empty($definitions)) {
+$terms = $mod->get_terms();
+if (empty($terms)) {
     echo $renderer->no_definitions_yet($mod);
 } else {
-    $definitionsdata['isstepsmode'] = 1;
-    echo $renderer->render_from_template('mod_wordcards/definitions_page', $definitionsdata);
+    echo $renderer->steps_home($mod, $terms);
 }
 echo $renderer->footer();

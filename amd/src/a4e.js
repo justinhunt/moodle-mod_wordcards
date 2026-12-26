@@ -71,6 +71,7 @@ define([
       selectors += ', #speech-container .wordcards-speechcards-speaker-icon';
       selectors += ', .mod_wordcards_matching_frontbtn';
       selectors += ', .model-sentence-play-tts';
+      selectors += ', .wc-steps-say';
       selectors += ', #card-audio';
       selectors += ', .selfselect-container .term-play-tts, .selfselect-container .model-sentence-play-tts';  
       $(document.body).on('click', selectors, playonclick);

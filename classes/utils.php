@@ -1131,6 +1131,26 @@ class utils
         }
     }
 
+    /**
+     * The practice type that a review type is the same activity as. Other types are returned unchanged.
+     *
+     * @param int $practicetype one of the PRACTICETYPE constants
+     * @return int
+     */
+    public static function get_base_practicetype(int $practicetype): int {
+        $basetypes = [
+            \mod_wordcards_module::PRACTICETYPE_MATCHSELECT_REV => \mod_wordcards_module::PRACTICETYPE_MATCHSELECT,
+            \mod_wordcards_module::PRACTICETYPE_MATCHTYPE_REV => \mod_wordcards_module::PRACTICETYPE_MATCHTYPE,
+            \mod_wordcards_module::PRACTICETYPE_DICTATION_REV => \mod_wordcards_module::PRACTICETYPE_DICTATION,
+            \mod_wordcards_module::PRACTICETYPE_SPEECHCARDS_REV => \mod_wordcards_module::PRACTICETYPE_SPEECHCARDS,
+            \mod_wordcards_module::PRACTICETYPE_LISTENCHOOSE_REV => \mod_wordcards_module::PRACTICETYPE_LISTENCHOOSE,
+            \mod_wordcards_module::PRACTICETYPE_SPACEGAME_REV => \mod_wordcards_module::PRACTICETYPE_SPACEGAME,
+            \mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV => \mod_wordcards_module::PRACTICETYPE_WORDPREVIEW,
+            \mod_wordcards_module::PRACTICETYPE_SCATTER_REV => \mod_wordcards_module::PRACTICETYPE_SCATTER,
+        ];
+        return $basetypes[$practicetype] ?? $practicetype;
+    }
+
     public static function get_available_freemode_activities($freemodeoptions)
     {
         $candidates = [];

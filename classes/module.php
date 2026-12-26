@@ -320,6 +320,7 @@ class mod_wordcards_module
         if ($result) {
             foreach ($terms as $term) {
                 $term->selfclaim = 0;
+                $term->successcount = 0;
                 $term->learned = 0;
                 $term->learned_progress = 0;
                 if (isset($result[$term->id])) {
@@ -331,6 +332,7 @@ class mod_wordcards_module
                         $term->learned_progress = round($result[$term->id]->successcount / $learnpoint * 100);
                     }
                     $term->selfclaim = $result[$term->id]->selfclaim;
+                    $term->successcount = $result[$term->id]->successcount;
                 }
             }
         }
@@ -1236,36 +1238,6 @@ class mod_wordcards_module
 
     }
 
-    public function resume_progress($currentstate)
-    {
-        $this->update_state($currentstate);
-        list($state, $statedata) = $this->get_state();
-
-        if ($state == self::STATE_END) {
-            // They can go wherever they want when finished.
-            return;
-
-        } else if ($state == $currentstate) {
-            // They do not need to be sent elsewhere.
-            return;
-        }
-
-        switch ($state) {
-            case self::STATE_TERMS:
-                redirect(new moodle_url('/mod/wordcards/view.php', ['id' => $this->get_cmid()]));
-                break;
-
-            case self::STATE_STEP1:
-            case self::STATE_STEP2:
-            case self::STATE_STEP3:
-            case self::STATE_STEP4:
-            case self::STATE_STEP5:
-                redirect(new moodle_url('/mod/wordcards/activity.php', ['id' => $this->get_cmid(), 'nextstep' => $state]));
-                break;
-
-        }
-    }
-
     // remove a partial attempt if the user selects "cancel_attempt"
     public function remove_attempt()
     {
@@ -1351,10 +1323,9 @@ class mod_wordcards_module
      * the words or the step they were on was removed. A practice step is only finished by
      * complete_step(), when the user gets to the end of it.
      *
-     * @param string $requestedstate The state which the user is trying to move to.
      * @return void
      */
-    protected function update_state($requestedstate)
+    public function update_state()
     {
         // Nothing to do for teachers, who have no attempt.
         if ($this->can_manage() || $this->can_viewreports()) {

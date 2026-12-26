@@ -33,6 +33,7 @@ define([
       this.dryRun = props.dryRun;
       this.nexturl = props.nexturl;
       this.modid = props.modid;
+      this.step = props.step;
       this.region = props.region;
       this.isFreeMode = props.isfreemode;
       this.cardface = props.cardface;
@@ -413,6 +414,7 @@ define([
             methodname: 'mod_wordcards_report_step_grade',
             args: {
                 modid: app.modid,
+                step: app.step,
                 correct: tdata['totalcorrect']
             }
         }]);

@@ -139,7 +139,7 @@ final class steps_test extends \advanced_testcase {
         [$mod, $terms] = $this->create_activity();
         $mod->complete_learn([$terms[0]->id]);
         $mod->record_successful_association($terms[1]);
-        $mod->resume_progress(mod_wordcards_module::STATE_STEP1);
+        $mod->update_state();
         $this->assertSame(mod_wordcards_module::STATE_STEP1, $mod->get_state()[0]);
     }
 
@@ -178,7 +178,7 @@ final class steps_test extends \advanced_testcase {
         // Trying again starts at the first practice step, and known words can no longer be chosen.
         $mod->create_reattempt();
         $this->assertFalse($mod->is_first_learn_pass());
-        $mod->resume_progress(mod_wordcards_module::STATE_STEP1);
+        $mod->update_state();
         $this->assertSame(['done', 'next', 'locked', 'locked'], array_values($this->statuses($mod)));
         $mod->complete_learn([$terms[0]->id]);
         $this->assertSame(0, $mod->get_user_learned_count());
@@ -270,7 +270,7 @@ final class steps_test extends \advanced_testcase {
         // As left by a version in which the preview was a step.
         $DB->update_record('wordcards_progress', ['id' => $attempt->id, 'state' => 'step3practicetype', 'totalgrade' => 0]);
         $this->assertSame(mod_wordcards_module::STATE_END, $mod->get_state()[0]);
-        $mod->resume_progress(mod_wordcards_module::STATE_TERMS);
+        $mod->update_state();
         $this->assertTrue($mod->has_user_finished_latest_attempt());
         $this->assertEquals(100, $mod->get_latest_attempt()->totalgrade);
     }

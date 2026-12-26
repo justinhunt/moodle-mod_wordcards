@@ -938,6 +938,7 @@ define(['jquery', 'core/notification', 'mod_wordcards/a4e', 'core/log', 'core/te
                     methodname: 'mod_wordcards_report_step_grade',
                     args: {
                         modid: app.modid,
+                        step: app.step,
                         correct: tdata['totalcorrect']
                     }
                 }]);
@@ -1681,6 +1682,7 @@ define(['jquery', 'core/notification', 'mod_wordcards/a4e', 'core/log', 'core/te
         this.dryRun = props.dryRun;
         this.nexturl = props.nexturl;
         this.modid = props.modid;
+        this.step = props.step;
         this.isFreeMode = props.isfreemode;
         this.sgoptions = props.sgoptions;
 
