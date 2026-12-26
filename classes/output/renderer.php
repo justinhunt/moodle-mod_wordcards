@@ -373,6 +373,14 @@ class renderer extends \plugin_renderer_base
      * @return string HTML
      */
     public function steps_home(\mod_wordcards_module $mod, array $terms): string {
+        $this->init_steps_audio();
+        return $this->render_from_template(constants::M_COMPONENT . '/steps_menu', $this->steps_home_data($mod, $terms));
+    }
+
+    /**
+     * Make the audio buttons of the steps menu and the Learn Words step work.
+     */
+    protected function init_steps_audio(): void {
         global $USER;
         $config = get_config(constants::M_COMPONENT);
         $this->page->requires->js_call_amd(constants::M_COMPONENT . '/a4e', 'init_audio', [
@@ -381,7 +389,75 @@ class renderer extends \plugin_renderer_base
             hash('md5', $USER->username),
             utils::get_cloud_poodll_server(),
         ]);
-        return $this->render_from_template(constants::M_COMPONENT . '/steps_menu', $this->steps_home_data($mod, $terms));
+    }
+
+    /**
+     * The Learn Words step: the cards, and the check of the words the student says they know.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param array $terms the words of the activity
+     * @return string HTML
+     */
+    public function learn_page(\mod_wordcards_module $mod, array $terms): string {
+        $data = $this->learn_page_data($mod, $terms);
+        $this->init_steps_audio();
+        $this->page->requires->js_call_amd(constants::M_COMPONENT . '/cardactions', 'init', [$data['youglish']]);
+        $this->page->requires->js_call_amd(constants::M_COMPONENT . '/learnwords', 'init');
+        return $this->render_from_template(constants::M_COMPONENT . '/learn_page', $data);
+    }
+
+    /**
+     * The data for the Learn Words step.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param array $terms the words of the activity
+     * @return array
+     */
+    public function learn_page_data(\mod_wordcards_module $mod, array $terms): array {
+        global $USER;
+        $isteacher = $mod->can_manage() || $mod->can_viewreports();
+        $maxknown = $mod->get_max_known_words();
+        $onesided = (int) $mod->get_mod()->learnmodecards === constants::M_CARDS_ONESIDED;
+        $words = $this->steps_word_data($mod, $terms);
+        $total = count($words);
+        foreach ($words as $i => $word) {
+            $words[$i]['isfirst'] = $i == 0;
+            $words[$i]['position'] = get_string('learn_position', constants::M_COMPONENT, ['number' => $i + 1, 'total' => $total]);
+        }
+
+        // What to say for each number of words the student can still choose.
+        $hints = [get_string('learn_nomore', constants::M_COMPONENT, $maxknown)];
+        for ($left = 1; $left <= $maxknown; $left++) {
+            $key = $left == 1 ? 'learn_canchooseone' : 'learn_canchoose';
+            $hints[] = get_string($key . ($left == $maxknown ? '' : 'more'), constants::M_COMPONENT, $left);
+        }
+
+        // Only two sided cards have room for a video.
+        $youglish = false;
+        if (!$onesided && $mod->get_mod()->videoexamples) {
+            $youglish = utils::get_youglish_config($mod->get_mod()->ttslanguage);
+        }
+
+        return [
+            'isteacher' => $isteacher,
+            'modid' => $mod->get_id(),
+            'homeurl' => $this->steps_home_url($mod),
+            // Teachers can try what a student does the first time. Nothing is saved for them.
+            'canclaim' => $maxknown > 0 && ($isteacher || $mod->is_first_learn_pass()),
+            'maxknown' => $maxknown,
+            'hints' => json_encode($hints),
+            'hint' => $hints[$maxknown],
+            // The browser remembers the place in the cards, for this user and this attempt.
+            'storagekey' => implode('_', ['mod_wordcards_learn', $mod->get_id(), $USER->id, $mod->get_latest_attempt()->id ?? 0]),
+            'total' => $total,
+            'position' => $words[0]['position'] ?? '',
+            'islast' => $total == 1,
+            'onesided' => $onesided,
+            'imageonfront' => (bool) $mod->get_mod()->imageonfront,
+            // Some languages have no videos.
+            'youglish' => !empty($youglish['lang']) ? $youglish : false,
+            'words' => $words,
+        ];
     }
 
     /**

@@ -281,7 +281,7 @@ class mod_wordcards_external extends external_api
      * @return external_value
      */
     public static function complete_learn_returns() {
-        return new external_value(PARAM_BOOL, 'True when saved');
+        return new external_value(PARAM_BOOL, 'False if this was already done, and some of those words are not learned');
     }
 
     public static function submit_newterm_parameters()

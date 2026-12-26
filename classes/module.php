@@ -954,7 +954,7 @@ class mod_wordcards_module
      * Record that the user has been through the words, and which of them they showed they already know.
      *
      * @param int[] $knowntermids
-     * @return bool
+     * @return bool false if this was already done, and some of those words are not learned
      */
     public function complete_learn(array $knowntermids = []) {
         // Nothing is recorded for teachers.
@@ -963,8 +963,9 @@ class mod_wordcards_module
         }
         [$current] = $this->get_state();
         if ($current != self::STATE_TERMS) {
-            // Looking at the words again.
-            return true;
+            // Looking at the words again, or sending the same again after a lost connection.
+            $learned = array_filter($this->get_terms_with_learn_status(), fn($term) => $term->learned);
+            return !array_diff($knowntermids, array_keys($learned));
         }
 
         $knowntermids = $this->is_first_learn_pass() ? array_unique($knowntermids) : [];

@@ -171,6 +171,61 @@ final class steps_menu_test extends \advanced_testcase {
     }
 
     /**
+     * The data of the Learn Words step, after checking that the template renders with it.
+     *
+     * @param mod_wordcards_module $mod
+     * @return array
+     */
+    protected function learn(mod_wordcards_module $mod): array {
+        $page = new \moodle_page();
+        $page->set_url('/mod/wordcards/activity.php', ['id' => $mod->get_cmid(), 'nextstep' => 'terms']);
+        $page->set_cm($mod->get_cm());
+        $page->set_pagelayout('incourse');
+        $renderer = $page->get_renderer('mod_wordcards');
+        $data = $renderer->learn_page_data($mod, $mod->get_terms());
+        $html = $renderer->render_from_template('mod_wordcards/learn_page', $data);
+        $this->assertSame(4, substr_count($html, '<article '));
+        $this->assertSame($data['canclaim'] ? 1 : 0, substr_count($html, 'data-action="know"'));
+        $this->assertSame($data['onesided'] ? 0 : 8, substr_count($html, 'data-action="turn"'));
+        return $data;
+    }
+
+    /**
+     * Words can be chosen as known the first time only, up to half of the list.
+     */
+    public function test_learn_page(): void {
+        $mod = $this->create_activity(['learnmodecards' => constants::M_CARDS_ONESIDED]);
+        $mod->update_state();
+        $data = $this->learn($mod);
+        $this->assertTrue($data['canclaim']);
+        $this->assertTrue($data['onesided']);
+        $this->assertSame(
+            ['You have chosen 2. That is the most you can choose.', 'You can choose 1 more word.', 'You can choose 2 words.'],
+            json_decode($data['hints'])
+        );
+        $this->assertSame(['Card 1 of 4', 'Card 2 of 4', 'Card 3 of 4', 'Card 4 of 4'], array_column($data['words'], 'position'));
+
+        $mod->complete_learn([$this->terms[1]->id]);
+        $data = $this->learn($mod);
+        $this->assertFalse($data['canclaim']);
+        $this->assertSame([false, true, false, false], array_column($data['words'], 'learned'));
+    }
+
+    /**
+     * Teachers can try choosing words, and nothing is saved. Two sided cards can be turned.
+     */
+    public function test_learn_page_for_teacher(): void {
+        global $DB;
+        $mod = $this->create_activity(['learnmodecards' => constants::M_CARDS_TWOSIDED]);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher'));
+        $data = $this->learn($mod);
+        $this->assertTrue($data['canclaim']);
+        $this->assertFalse($data['onesided']);
+        $this->assertTrue($mod->complete_learn([$this->terms[0]->id]));
+        $this->assertSame(0, $DB->count_records(constants::M_ASSOCTABLE));
+    }
+
+    /**
      * Teachers can open every step.
      */
     public function test_teacher(): void {

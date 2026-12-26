@@ -211,8 +211,10 @@ final class steps_test extends \advanced_testcase {
         $this->assertTrue($mod->has_seen_all_terms());
         $this->assertSame(mod_wordcards_module::STATE_STEP1, $mod->get_state()[0]);
 
-        // Sending it again, as after a dropped connection, is harmless and adds nothing.
-        $this->assertTrue(mod_wordcards_external::complete_learn($mod->get_id(), [$terms[5]->id]));
+        // Sending it again, as after a dropped connection, is harmless.
+        $this->assertTrue(mod_wordcards_external::complete_learn($mod->get_id(), [$terms[0]->id, $terms[3]->id]));
+        // Other words can not be added later, as from a second window.
+        $this->assertFalse(mod_wordcards_external::complete_learn($mod->get_id(), [$terms[5]->id]));
         $this->assertSame(2, $mod->get_user_learned_count());
     }
 

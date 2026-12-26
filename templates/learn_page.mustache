@@ -1,0 +1,157 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_wordcards/learn_page
+
+    The Learn Words step. The student goes through the cards one at a time, and the first time can say which words they
+    already know. Those words are checked at the end. learnwords.js runs it and a4e.js plays the audio.
+
+    Context variables required for this template:
+    * modid, homeurl - the activity, and where to go when finished
+    * canclaim, maxknown, hints, hint - whether the student can choose words they know, how many, and what to tell them
+    * storagekey - where the browser remembers the place in the cards
+    * isteacher, onesided, imageonfront, islast, total, position
+    * youglish - lang and accent for video examples, or false
+    * words - each with id, term, definition (html), image, audio, ttsvoice, model_sentence, model_sentence_audio,
+      model_sentence_translation, isinmywords, learned, status, isfirst and position
+
+    Example context (json):
+    {
+        "modid": 1, "homeurl": "https://example.com/mod/wordcards/view.php?id=2", "isteacher": false,
+        "canclaim": true, "maxknown": 1, "hints": "[\"\",\"You can choose 1 word.\"]", "hint": "You can choose 1 word.",
+        "storagekey": "example", "onesided": true, "imageonfront": true, "islast": false, "youglish": false,
+        "total": 2, "position": "Card 1 of 2",
+        "words": [
+            {"id": 1, "term": "tent", "definition": "a shelter", "image": "", "audio": "", "ttsvoice": "Amy",
+                "model_sentence": "We put up the tent.", "model_sentence_audio": "", "model_sentence_translation": "",
+                "isinmywords": false, "learned": false, "status": "", "isfirst": true, "position": "Card 1 of 2"},
+            {"id": 2, "term": "trail", "definition": "a path", "image": "", "audio": "", "ttsvoice": "Amy",
+                "model_sentence": "", "model_sentence_audio": "", "model_sentence_translation": "",
+                "isinmywords": false, "learned": false, "status": "", "isfirst": false, "position": "Card 2 of 2"}
+        ]
+    }
+}}
+<div class="wc-steps wc-learn" data-region="wc-learn" data-modid="{{modid}}" data-homeurl="{{homeurl}}" data-max="{{maxknown}}"
+     data-hints="{{hints}}" data-storagekey="{{storagekey}}" {{#canclaim}}data-canclaim="1"{{/canclaim}} style="--wc-words: {{total}}">
+    <div class="wc-learn-header">
+        <a class="wc-steps-back" href="{{homeurl}}"><i class="fa fa-arrow-left" aria-hidden="true"></i>{{#str}}steps_back, mod_wordcards{{/str}}</a>
+        <div>
+            <h2>{{#str}}steps_learnwords, mod_wordcards{{/str}}</h2>
+            <p data-region="position">{{position}}</p>
+        </div>
+    </div>
+    {{#isteacher}}{{#canclaim}}<p class="wc-learn-note">{{#str}}learn_teachernote, mod_wordcards{{/str}}</p>{{/canclaim}}{{/isteacher}}
+    <div class="wc-learn-segments" data-region="segments" aria-hidden="true">
+        {{#words}}<i class="{{#learned}}wc-good{{/learned}} {{#isfirst}}wc-current{{/isfirst}}"></i>{{/words}}
+    </div>
+
+    <section data-screen="cards">
+        <div class="wc-learn-cards">
+            <button type="button" class="wc-learn-nav" data-action="back" disabled>
+                <span><i class="fa fa-arrow-left" aria-hidden="true"></i></span>{{#str}}back{{/str}}
+            </button>
+            <div class="wc-learn-stack">
+                {{#words}}
+                <article class="wc-learn-card" data-termid="{{id}}" data-term="{{term}}" data-position="{{position}}"
+                         {{#learned}}data-learned="1"{{/learned}} {{^isfirst}}hidden{{/isfirst}}>
+                    <div class="wc-learn-badge" data-region="badge" {{^learned}}hidden{{/learned}}>
+                        <i class="fa fa-check" aria-hidden="true"></i>
+                        {{#learned}}{{status}}{{/learned}}{{^learned}}{{#str}}learn_marked, mod_wordcards{{/str}}{{/learned}}
+                    </div>
+                    {{>mod_wordcards/my_words_button}}
+                    {{#onesided}}
+                    {{#image}}<div class="wc-learn-picture"><img src="{{image}}" alt="" loading="lazy" draggable="false"></div>{{/image}}
+                    <h3>{{term}}{{>mod_wordcards/learn_sayword}}</h3>
+                    <div class="wc-learn-definition" data-region="definition" dir="auto">{{{definition}}}</div>
+                    {{>mod_wordcards/learn_sentence}}
+                    {{/onesided}}
+                    {{^onesided}}
+                    <div class="wc-learn-face" data-face="term">
+                        {{#imageonfront}}{{#image}}
+                        <div class="wc-learn-picture"><img src="{{image}}" alt="" loading="lazy" draggable="false"></div>
+                        {{/image}}{{/imageonfront}}
+                        <h3>{{term}}{{>mod_wordcards/learn_sayword}}</h3>
+                        {{>mod_wordcards/learn_sentence}}
+                        <button type="button" class="wc-learn-turn" data-action="turn">{{#str}}learn_showmeaning, mod_wordcards{{/str}}</button>
+                    </div>
+                    <div class="wc-learn-face" data-face="details" hidden>
+                        {{^imageonfront}}{{#image}}
+                        <div class="wc-learn-picture term-image term-image-{{id}}"><img src="{{image}}" alt="" loading="lazy" draggable="false"></div>
+                        {{/image}}{{/imageonfront}}
+                        <h3>{{term}}</h3>
+                        <div class="wc-learn-definition" data-region="definition" dir="auto">{{{definition}}}</div>
+                        {{#youglish.lang}}
+                        <button type="button" class="retrieve-video btn" data-termid="{{id}}" title="{{#str}}learn_video, mod_wordcards{{/str}}"
+                                aria-label="{{#str}}learn_video, mod_wordcards{{/str}}"></button>
+                        <div class="wc-learn-video term-video term-video-{{id}}" style="display: none">{{>mod_wordcards/youglish}}</div>
+                        {{/youglish.lang}}
+                        <button type="button" class="wc-learn-turn" data-action="turn">{{#str}}learn_showword, mod_wordcards{{/str}}</button>
+                    </div>
+                    {{/onesided}}
+                </article>
+                {{/words}}
+            </div>
+            <button type="button" class="wc-learn-nav wc-learn-next" data-action="next" disabled>
+                <span><i class="fa fa-arrow-right" aria-hidden="true"></i></span>
+                <b data-region="nextlabel" data-finish="{{#str}}learn_finish, mod_wordcards{{/str}}" data-next="{{#str}}next{{/str}}">{{^islast}}{{#str}}next{{/str}}{{/islast}}{{#islast}}{{#str}}learn_finish, mod_wordcards{{/str}}{{/islast}}</b>
+            </button>
+        </div>
+        <div class="wc-learn-know">
+            {{#canclaim}}
+            <button type="button" class="wc-learn-btn wc-learn-btn-alt" data-action="know" disabled>
+                <i class="fa fa-arrow-down" data-region="knowicon" aria-hidden="true"></i>
+                <span data-region="knowlabel" data-know="{{#str}}learn_iknow, mod_wordcards{{/str}}" data-undo="{{#str}}learn_undo, mod_wordcards{{/str}}">{{#str}}learn_iknow, mod_wordcards{{/str}}</span>
+            </button>
+            <p data-region="hint" data-chosen="{{#str}}learn_willcheck, mod_wordcards{{/str}}">{{hint}}</p>
+            {{/canclaim}}
+            {{^canclaim}}<p>{{#str}}learn_review, mod_wordcards{{/str}}</p>{{/canclaim}}
+        </div>
+    </section>
+
+    {{#canclaim}}
+    <section class="wc-learn-message" data-screen="intro" hidden>
+        <h3 tabindex="-1" data-region="introtitle"></h3>
+        <p>{{#str}}learn_checkintro, mod_wordcards{{/str}}</p>
+        <ul class="wc-learn-results" data-region="chosen"></ul>
+        <div class="wc-learn-actions">
+            <button type="button" class="wc-learn-btn" data-action="check">{{#str}}learn_checkstart, mod_wordcards{{/str}}</button>
+            <button type="button" class="wc-learn-btn wc-learn-btn-alt" data-action="cards">{{#str}}learn_backtocards, mod_wordcards{{/str}}</button>
+        </div>
+    </section>
+
+    <section class="wc-learn-quiz" data-screen="quiz" hidden>
+        <div class="wc-learn-question" tabindex="-1" data-region="question" dir="auto"></div>
+        <ol class="wc-learn-options" data-region="options"></ol>
+    </section>
+
+    <section class="wc-learn-message" data-screen="result" hidden>
+        <h3 tabindex="-1" data-region="resulttitle"></h3>
+        <p data-region="resulttext" data-all="{{#str}}learn_resultall, mod_wordcards{{/str}}" data-some="{{#str}}learn_resultsome, mod_wordcards{{/str}}"></p>
+        <ul class="wc-learn-results" data-region="results" data-known="{{#str}}steps_known, mod_wordcards{{/str}}" data-practice="{{#str}}learn_topractice, mod_wordcards{{/str}}"></ul>
+        <div class="wc-learn-actions">
+            <a class="wc-learn-btn" href="{{homeurl}}">{{#str}}steps_back, mod_wordcards{{/str}}</a>
+        </div>
+    </section>
+    {{/canclaim}}
+
+    <div class="wc-learn-error" role="alert" data-region="error" hidden>
+        <p>{{#str}}learn_notsaved, mod_wordcards{{/str}}</p>
+        <button type="button" class="wc-learn-btn" data-action="retry">{{#str}}learn_tryagain, mod_wordcards{{/str}}</button>
+    </div>
+    <div class="sr-only visually-hidden" role="status" data-region="live"></div>
+    <audio id="poodll_vocabplayer"></audio>
+</div>

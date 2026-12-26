@@ -30,9 +30,6 @@ use mod_wordcards\constants;
 $cmid = required_param('id', PARAM_INT);
 // the step that the user is requesting
 $nextstep = optional_param('nextstep', '', PARAM_ALPHANUMEXT);
-// The student has been through the words.
-$learned = optional_param('learned', 0, PARAM_BOOL);
-
 // request a reattempt
 $reattempt = optional_param('reattempt', 0, PARAM_INT);
 // cancel an attempt
@@ -58,13 +55,6 @@ if ($reattempt) {
     if ($hassesskey && $mod->can_attempt() && $mod->create_reattempt()) {
         // Learning the words stays done, even if the teacher has added some since.
         $mod->mark_terms_as_seen();
-    }
-    redirect($homeurl);
-}
-
-if ($learned) {
-    if ($hassesskey) {
-        $mod->complete_learn();
     }
     redirect($homeurl);
 }
@@ -170,8 +160,15 @@ if (!empty($credentialserror)) {
 }
 
 if ($islearnstep) {
-    $PAGE->requires->css(new moodle_url('/mod/wordcards/freemode.css'));
     $PAGE->requires->js_call_amd(constants::M_COMPONENT . '/mywords', 'init', []);
+    echo $renderer->header();
+    if ($mod->can_manage() || $mod->can_viewreports()) {
+        echo $renderer->navigation($mod, $currentstep);
+    }
+    $terms = $mod->get_terms();
+    echo empty($terms) ? $renderer->no_definitions_yet($mod) : $renderer->learn_page($mod, $terms);
+    echo $renderer->footer();
+    die;
 }
 
 echo $renderer->header();
@@ -188,30 +185,6 @@ if( $CFG->version < 2022041900) {
 }
 
 echo $renderer->navigation($mod, $currentstep);
-
-if ($islearnstep) {
-    $terms = $mod->get_terms();
-    if (empty($terms)) {
-        echo $renderer->no_definitions_yet($mod);
-    } else {
-        $learndata = $renderer->definitions_page_data($mod, $terms, $embed);
-        $learndata['embed'] = $embed;
-        $learndata['isstepsmode'] = 1;
-        $learndata['nextaction'] = 'learned';
-        $learndata['nexturl'] = (new moodle_url('/mod/wordcards/activity.php', [
-            'id' => $cm->id,
-            'learned' => 1,
-            'embed' => $embed,
-            'sesskey' => sesskey(),
-        ]))->out(false);
-        if ($mod->get_mod()->showlangchooser) {
-            $learndata['langchooser'] = $renderer->language_chooser($mod->get_mod()->deflanguage);
-        }
-        echo $renderer->render_from_template('mod_wordcards/definitions_page', $learndata);
-    }
-    echo $renderer->footer();
-    die;
-}
 
 // get wordpool
 switch ($practicetype){

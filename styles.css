@@ -3676,3 +3676,444 @@ a.wc-step-next:hover {
         transition: none;
     }
 }
+
+/* The Learn Words step. It shares the colours of the steps menu. */
+
+.wc-learn {
+    --wc-tint: #f3f5fd;
+    --wc-goodbg: #e2f7e2;
+    --wc-bad: #b3261e;
+    --wc-badbg: #fde8e7;
+    scroll-margin-top: 76px;
+}
+
+.wc-learn p {
+    margin: 0;
+}
+
+.wc-learn-header {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+.wc-learn-header .wc-steps-back {
+    flex: none;
+    margin: 0;
+}
+
+.wc-learn-header h2 {
+    font-size: 1.25rem;
+}
+
+.wc-learn-header p,
+.wc-learn .wc-learn-note,
+.wc-learn-know p {
+    font-size: 0.875rem;
+    color: var(--wc-soft);
+}
+
+.wc-learn .wc-learn-note {
+    margin-top: 12px;
+}
+
+.wc-learn-segments {
+    display: flex;
+    gap: clamp(1px, calc(60px / var(--wc-words)), 4px);
+    padding: 14px 2px;
+}
+
+.wc-learn-segments i {
+    flex: 1;
+    min-width: 0;
+    height: 8px;
+    border-radius: clamp(1px, calc(60px / var(--wc-words)), 4px);
+    background: var(--wc-line);
+}
+
+.wc-learn-segments i.wc-seen {
+    background: var(--wc-brand);
+}
+
+.wc-learn-segments i.wc-good {
+    background: #58c356;
+}
+
+.wc-learn-segments i.wc-bad {
+    background: #fb6363;
+}
+
+.wc-learn-segments i.wc-current {
+    outline: 2px solid var(--wc-ink);
+    outline-offset: 1px;
+}
+
+.wc-learn-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: center;
+    justify-items: center;
+}
+
+.wc-learn-stack {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    width: 100%;
+    max-width: 400px;
+    touch-action: pan-y pinch-zoom;
+}
+
+/* The card moves with a finger going down, so only scrolling the other way is left to the browser.
+   Browsers that do not know pan-down use the line before it. */
+.wc-learn-swipedown .wc-learn-stack {
+    touch-action: pinch-zoom;
+    touch-action: pan-down pinch-zoom;
+}
+
+.wc-learn-card {
+    position: relative;
+    min-height: 340px;
+    padding: 52px 20px 24px;
+    border: 1px solid var(--wc-line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(31, 35, 52, 0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+.wc-learn-face {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.wc-learn-card .wordcards-my-words-action {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 14px;
+}
+
+.wc-learn-badge {
+    position: absolute;
+    top: 14px;
+    inset-inline-start: 14px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    background: var(--wc-goodbg);
+    color: var(--wc-good);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.wc-learn-picture img {
+    display: block;
+    max-width: 100%;
+    max-height: 170px;
+    border-radius: 10px;
+}
+
+.wc-learn-card h3 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.wc-learn-definition {
+    font-size: 1.25rem;
+    line-height: 1.35;
+}
+
+.wc-learn-definition p {
+    margin: 0;
+}
+
+.wc-learn-sentence {
+    color: var(--wc-soft);
+}
+
+.wc-learn-turn {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--wc-brand);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.wc-learn-video {
+    width: 100%;
+    overflow: hidden;
+}
+
+.wc-learn-video iframe {
+    max-width: 100%;
+}
+
+.wc-learn-nav {
+    width: 84px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--wc-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+}
+
+.wc-learn-nav b {
+    font-weight: inherit;
+}
+
+.wc-learn-nav span {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #e6e9fd;
+    font-size: 1.375rem;
+}
+
+.wc-learn-nav.wc-learn-next span {
+    background: var(--wc-brand);
+    color: #fff;
+}
+
+.wc-learn-nav:disabled {
+    opacity: 0.35;
+}
+
+.dir-rtl .wc-learn-nav .fa-arrow-left,
+.dir-rtl .wc-learn-nav .fa-arrow-right {
+    transform: scaleX(-1);
+}
+
+.wc-learn-know {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    padding: 12px 0 32px;
+    text-align: center;
+}
+
+.wc-learn-btn,
+.wc-learn-btn:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+.wc-learn-btn {
+    min-height: 48px;
+    padding: 8px 22px;
+    border: 2px solid var(--wc-brand);
+    border-radius: 10px;
+    background: var(--wc-brand);
+    font-weight: 600;
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+}
+
+.wc-learn-btn:hover {
+    background: #3a43c4;
+}
+
+.wc-learn-btn.wc-learn-btn-alt {
+    background: #fff;
+    color: var(--wc-brand);
+}
+
+.wc-learn-btn.wc-learn-btn-alt:hover {
+    background: var(--wc-tint);
+}
+
+.wc-learn-btn.wc-learn-btn-alt:disabled {
+    border-color: var(--wc-line);
+    background: var(--wc-tint);
+    color: var(--wc-soft);
+}
+
+.wc-learn-know .wc-learn-btn {
+    min-width: min(330px, 100%);
+}
+
+.wc-learn-message {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 28px 0 40px;
+    text-align: center;
+}
+
+.wc-learn-message h3 {
+    margin: 0 0 10px;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.wc-learn [tabindex="-1"]:focus {
+    outline: 0;
+}
+
+.wc-learn-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+}
+
+.wc-learn-results {
+    list-style: none;
+    margin: 20px 0;
+    padding: 0;
+    text-align: start;
+}
+
+.wc-learn-results li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--wc-line);
+}
+
+.wc-learn-results b {
+    margin-inline-start: auto;
+    font-size: 0.875rem;
+}
+
+.wc-learn-results .wc-good b,
+.wc-learn-results .wc-good .fa {
+    color: var(--wc-good);
+}
+
+.wc-learn-results .wc-bad b,
+.wc-learn-results .wc-bad .fa {
+    color: var(--wc-bad);
+}
+
+.wc-learn-quiz {
+    max-width: 640px;
+    margin: 0 auto;
+    padding-bottom: 32px;
+}
+
+.wc-learn-question {
+    margin-bottom: 16px;
+    padding: 26px 20px;
+    border-radius: 16px;
+    background: var(--wc-tint);
+    font-size: 1.5rem;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.wc-learn-question p {
+    margin: 0;
+}
+
+.wc-learn-options {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.wc-learn-options button {
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 16px;
+    border: 1px solid var(--wc-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--wc-ink);
+    font-size: 1.125rem;
+    text-align: start;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+.wc-learn-options button:not([aria-disabled]):hover {
+    border-color: var(--wc-brand);
+    background: var(--wc-tint);
+}
+
+.wc-learn-options button.wc-good {
+    border-color: var(--wc-good);
+    background: var(--wc-goodbg);
+}
+
+.wc-learn-options button.wc-bad {
+    border-color: var(--wc-bad);
+    background: var(--wc-badbg);
+}
+
+.wc-learn-options kbd {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--wc-line);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--wc-ink);
+    font: 600 14px system-ui, sans-serif;
+    display: grid;
+    place-items: center;
+}
+
+.wc-learn-options .fa {
+    margin-inline-start: auto;
+}
+
+.wc-learn-error {
+    max-width: 560px;
+    margin: 0 auto 32px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--wc-badbg);
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    text-align: center;
+}
+
+@container wcsteps (min-width: 600px) {
+    .wc-learn-cards {
+        grid-template-columns: auto minmax(0, 400px) auto;
+        justify-content: center;
+        gap: 22px;
+    }
+
+    .wc-learn-stack {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .wc-learn-card {
+        min-height: 400px;
+    }
+
+    .wc-learn-know {
+        padding-top: 20px;
+    }
+}
