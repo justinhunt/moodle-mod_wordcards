@@ -476,7 +476,7 @@ class renderer extends \plugin_renderer_base
             ]),
             'segments' => $segments,
             'steps' => $this->steps_card_data($mod, $finished),
-            'finished' => $finished ? $this->steps_finished_data($mod, $learned, $total) : false,
+            'finished' => $finished ? $this->steps_finished_data($mod, $learned, $total, $freemodeurl !== '') : false,
             'freemodeurl' => $freemodeurl,
             'words' => $words,
             'haspictures' => !empty(array_filter(array_column($words, 'image'))),
@@ -586,9 +586,10 @@ class renderer extends \plugin_renderer_base
      * @param \mod_wordcards_module $mod
      * @param int $learned how many words the student has learned
      * @param int $total how many words there are
+     * @param bool $canfreemode whether the menu has a link to free mode
      * @return array
      */
-    protected function steps_finished_data(\mod_wordcards_module $mod, int $learned, int $total): array {
+    protected function steps_finished_data(\mod_wordcards_module $mod, int $learned, int $total, bool $canfreemode): array {
         global $CFG;
         require_once($CFG->dirroot . '/course/lib.php');
 
@@ -598,7 +599,12 @@ class renderer extends \plugin_renderer_base
             $message[] = get_string('steps_learnedall', constants::M_COMPONENT, $total);
         } else {
             $message[] = get_string('steps_learnedsome', constants::M_COMPONENT, ['learned' => $learned, 'total' => $total]);
-            if ($canattempt) {
+            // Only suggest what the buttons under the message offer.
+            if ($canattempt && $canfreemode) {
+                $message[] = get_string('steps_learnrest_freeortry', constants::M_COMPONENT);
+            } else if ($canfreemode) {
+                $message[] = get_string('steps_learnrest_free', constants::M_COMPONENT);
+            } else if ($canattempt) {
                 $message[] = get_string('steps_learnrest', constants::M_COMPONENT);
             }
         }

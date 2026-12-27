@@ -134,6 +134,27 @@ final class steps_menu_test extends \advanced_testcase {
     }
 
     /**
+     * The message suggests free mode and trying again only when the student can do them.
+     */
+    public function test_finished_message_suggestions(): void {
+        $cases = [
+            [constants::MODE_STEPSTHENFREE, 0, 'Use free mode or try again to learn the rest.'],
+            [constants::MODE_STEPSTHENFREE, 1, 'Use free mode to learn the rest.'],
+            [constants::MODE_STEPS, 0, 'Try again to learn the rest.'],
+        ];
+        foreach ($cases as [$mode, $maxattempts, $expected]) {
+            $mod = $this->create_activity(['journeymode' => $mode, 'maxattempts' => $maxattempts]);
+            $mod->complete_learn();
+            $mod->complete_step(mod_wordcards_module::STATE_STEP1, 4);
+            $mod->complete_step(mod_wordcards_module::STATE_STEP2, 4);
+            $this->assertSame(
+                'Your score is 100%. You have learned 0 of 4 words. ' . $expected,
+                $this->menu($mod)['finished']['message']
+            );
+        }
+    }
+
+    /**
      * In steps then free mode, free mode opens when the steps are finished and stays open.
      */
     public function test_free_mode_link(): void {
