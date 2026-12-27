@@ -1176,7 +1176,7 @@ class mod_wordcards_module
         $record->lastsuccess = time();
 
         if (empty($record->id)) {
-            $DB->insert_record(constants::M_ASSOCTABLE, $record);
+            $record->id = $DB->insert_record(constants::M_ASSOCTABLE, $record);
         } else {
             $DB->update_record(constants::M_ASSOCTABLE, $record);
         }
@@ -1197,6 +1197,7 @@ class mod_wordcards_module
         if (!($record = $DB->get_record(constants::M_ASSOCTABLE, $params))) {
             $record = (object) $params;
         }
+        $alreadylearned = isset($record->successcount) && $record->successcount >= (int) $this->mod->learnpoint;
 
         $record->successcount = (int) $this->mod->learnpoint;
         $record->lastsuccess = time();
@@ -1207,13 +1208,13 @@ class mod_wordcards_module
         }
 
         if (empty($record->id)) {
-            $DB->insert_record(constants::M_ASSOCTABLE, $record);
+            $record->id = $DB->insert_record(constants::M_ASSOCTABLE, $record);
         } else {
             $DB->update_record(constants::M_ASSOCTABLE, $record);
         }
 
-        // Raise word learned event if it was not a self claim
-        if (!$selfclaim) {
+        // Raise word learned event if it was not a self claim, and only the first time the word is learned.
+        if (!$selfclaim && !$alreadylearned) {
             $theevent = \mod_wordcards\event\word_learned::create_from_term($term, $this->context, $record);
             $theevent->trigger();
         }

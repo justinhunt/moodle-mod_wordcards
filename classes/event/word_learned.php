@@ -55,7 +55,7 @@ class word_learned extends \core\event\base {
      * @return $event
      */
     public static function create_from_term($term, $modulecontext, $association) {
-        global $USER;
+        global $DB, $USER;
 
         $data = [
             'context' => $modulecontext,
@@ -66,7 +66,10 @@ class word_learned extends \core\event\base {
 
         /** @var attempt_submitted $event */
         $event = self::create($data);
-        $event->add_record_snapshot(constants::M_ASSOCTABLE, $association);
+        // A snapshot must be the whole row, so read it back rather than use the caller's partial record.
+        if (!empty($association->id) && ($row = $DB->get_record(constants::M_ASSOCTABLE, ['id' => $association->id]))) {
+            $event->add_record_snapshot(constants::M_ASSOCTABLE, $row);
+        }
         return $event;
     }
 
@@ -75,7 +78,7 @@ class word_learned extends \core\event\base {
      */
     protected function init() {
         $this->data['objecttable'] = constants::M_ASSOCTABLE;
-        $this->data['crud'] = 'u';
+        $this->data['crud'] = 'c';
         $this->data['edulevel'] = self::LEVEL_PARTICIPATING;
     }
 
