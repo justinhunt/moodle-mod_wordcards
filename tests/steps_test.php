@@ -27,6 +27,7 @@ use mod_wordcards_module;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_wordcards_module
  * @covers     \mod_wordcards_external
+ * @covers     \mod_wordcards\event\word_learned
  */
 final class steps_test extends \advanced_testcase {
     /** @var \stdClass the course */
@@ -240,6 +241,47 @@ final class steps_test extends \advanced_testcase {
         [, $otherterms] = $this->create_activity();
         $this->expectException(\invalid_parameter_exception::class);
         mod_wordcards_external::complete_learn($mod->get_id(), [$otherterms[0]->id]);
+    }
+
+    /**
+     * The word learned event is sent once for each word, and not for a word the student already knew.
+     */
+    public function test_word_learned_event(): void {
+        global $DB;
+        [$mod, $terms] = $this->create_activity();
+        $sink = $this->redirectEvents();
+        $sent = function () use ($sink): array {
+            $events = array_filter($sink->get_events(), fn($event) => $event instanceof event\word_learned);
+            $sink->clear();
+            return array_values($events);
+        };
+
+        // Two right answers are needed to learn a word. After that nothing more is sent.
+        $mod->record_successful_association($terms[0]);
+        $this->assertCount(0, $sent());
+        $mod->record_successful_association($terms[0]);
+        $events = $sent();
+        $this->assertCount(1, $events);
+        $this->assertSame('c', $events[0]->crud);
+        $this->assertEquals($terms[0]->id, $events[0]->other['termid']);
+        $this->assertEquals($this->student->id, $events[0]->userid);
+        $row = $DB->get_record('wordcards_associations', ['userid' => $this->student->id, 'termid' => $terms[0]->id]);
+        $this->assertEquals($row, $events[0]->get_record_snapshot('wordcards_associations', $row->id));
+        $mod->record_successful_association($terms[0]);
+        $mod->record_successful_learn($terms[0]);
+        $this->assertCount(0, $sent());
+
+        // A word can also be learned in one go.
+        $mod->record_successful_learn($terms[1]);
+        $this->assertCount(1, $sent());
+        $mod->record_successful_learn($terms[1]);
+        $this->assertCount(0, $sent());
+
+        // The student said they knew this one.
+        $mod->record_successful_learn($terms[2], true);
+        $mod->record_successful_learn($terms[2]);
+        $this->assertCount(0, $sent());
+        $this->assertDebuggingNotCalled();
     }
 
     /**

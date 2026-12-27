@@ -8,6 +8,7 @@
 - Words Preview can no longer be chosen as a step. The upgrade changes steps that use it to "None", as Learn Words now does the same job. Free mode still has it. Step 1 can be set to "None"
 - The Quit Attempt button is gone. Students go back to the steps and lose nothing
 - The definitions language is saved as soon as it is chosen
+- The "word learned" event is logged only the first time a student learns a word, and as "create" instead of "update". Reports that count these events may show fewer of them
 
 1.3.97 (Build 2026120501)
 - The Word Wizard says a lookup failed, and offers to retry it, when the Poodll dictionary could not reach its own sources. Before, those words were shown as "No definition found", as though they were not in the dictionary. Needs the Poodll dictionary update made at the same time; until then nothing changes
