@@ -1,0 +1,8 @@
+{{! The score, points and time at the top of the results of an activity. }}
+<h2 class="wc-result-score">
+  <span><i class="fa fa-trophy" aria-hidden="true"></i> {{totalcorrect}}/{{total}} {{#str}}correct, mod_wordcards{{/str}}</span>
+  {{#gamescore}}
+    <span><i class="fa fa-star" aria-hidden="true"></i> {{gamescore}} {{#str}}points, mod_wordcards{{/str}}</span>
+  {{/gamescore}}
+  <span><i class="fa fa-clock-o" aria-hidden="true"></i> {{prettytime}}</span>
+</h2>

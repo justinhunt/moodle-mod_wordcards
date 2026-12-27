@@ -1,35 +1,23 @@
-<div class='a4e-basic_feedback'>
-  <h2>
-    <i class='fa fa-trophy'></i> {{totalcorrect}}/{{total}} {{#str}}correct, mod_wordcards{{/str}}
-    <hr/>
-    <i class='fa fa-clock-o'></i> {{prettytime}}
-    {{#gamescore}}
-      <hr/>
-      <i class='fa fa-star'></i> {{gamescore}} {{#str}}points, mod_wordcards{{/str}}
-    {{/gamescore}}
-  </h2>
+<div class="wc-result">
+  {{> mod_wordcards/feedback_score}}
+
+  {{! stepgrade.js shows this when the score of a step could not be saved. }}
+  <div class="wc-stepgrade-error" role="alert" data-region="stepgrade-error" hidden>
+    <p>{{#str}}steps_notsaved, mod_wordcards{{/str}}</p>
+    <button type="button" class="wc-learn-btn" data-action="stepgrade-save">{{#str}}steps_saveagain, mod_wordcards{{/str}}</button>
+  </div>
+
+  {{! Free mode has no next URL, so there Try again is the only button and the main one. }}
+  <div id="try-again-or-next" class="wc-result-actions">
+    <button type="button" id="wordcards-try-again" class="wc-learn-btn{{#nexturl}} wc-learn-btn-alt{{/nexturl}}">
+      <i class="fa fa-refresh" aria-hidden="true"></i> {{#str}}try_again, mod_wordcards{{/str}}
+    </button>
+    {{#nexturl}}
+      <button type="button" id="wordcards-close-results" class="wc-learn-btn">
+        {{#str}}done, mod_wordcards{{/str}} <i class="fa fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    {{/nexturl}}
+  </div>
 </div>
 
 {{> mod_wordcards/feedback_details}}
-
-<hr/>
-
-{{! stepgrade.js shows this when the score of a step could not be saved. }}
-<div class="wc-stepgrade-error" role="alert" data-region="stepgrade-error" hidden>
-  <p>{{#str}}steps_notsaved, mod_wordcards{{/str}}</p>
-  <button type="button" class="btn btn-primary" data-action="stepgrade-save">{{#str}}steps_saveagain, mod_wordcards{{/str}}</button>
-</div>
-
-<div id="try-again-or-next">
-
-  <button style="width:50%;float:left;" id="wordcards-try-again" class="btn btn-danger btn-lg">
-    <i class="fa fa-refresh"></i> {{#str}}try_again, mod_wordcards{{/str}}
-  </button>
-    {{#nexturl}}
-        {{! In free mode we wont have a next URL so dont need this button }}
-      <button style="width:50%;float:left;" id='wordcards-close-results' class='btn btn-primary btn-lg'>
-        {{#str}}done, mod_wordcards{{/str}} <i class='fa fa-arrow-right'></i>
-      </button>
-    {{/nexturl}}
-
-</div>

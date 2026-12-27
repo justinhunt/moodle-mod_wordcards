@@ -1409,11 +1409,6 @@ h3.list-of-words {
 }
 */
 
-#try-again-or-next {
-    height: 48px;
-    margin-bottom: 50px;
-}
-
 .mod_wordcards_actionbuttons {
     text-align: right;
 }
@@ -4100,12 +4095,60 @@ a.wc-step-next:hover {
     text-align: center;
 }
 
-.wc-laststep #wordcards-try-again {
-    display: none;
+/* The results of an activity: the score, then what to do next, then the words. */
+
+.wc-result {
+    --wc-ink: #1f2334;
+    --wc-soft: #5c6179;
+    --wc-line: #dee2fc;
+    --wc-brand: #4650e0;
+    --wc-tint: #f3f5fd;
+    --wc-sun: #ffd04a;
+    margin-bottom: 16px;
+    scroll-margin: 76px 0 16px;
+    padding: 20px 16px;
+    border: 1px solid var(--wc-line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--wc-ink);
+    text-align: center;
 }
 
-.wc-laststep #wordcards-close-results {
-    float: none !important;
-    display: block;
-    margin: 0 auto;
+.wc-result-score {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    justify-content: center;
+    margin: 0 0 18px;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.wc-result-score .fa {
+    color: var(--wc-brand);
+}
+
+.wc-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+}
+
+.wc-result .wc-learn-btn:focus-visible {
+    outline: 3px solid var(--wc-sun);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--wc-ink);
+}
+
+.wc-result .wc-learn-btn:disabled {
+    opacity: 0.5;
+}
+
+.dir-rtl .wc-result .fa-arrow-right {
+    transform: scaleX(-1);
+}
+
+.wc-laststep #wordcards-try-again {
+    display: none;
 }

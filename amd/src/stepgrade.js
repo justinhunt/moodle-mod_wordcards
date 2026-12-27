@@ -29,6 +29,7 @@ const SELECTORS = {
     buttons: '#wordcards-try-again, #wordcards-close-results',
     container: '#try-again-or-next',
     error: '[data-region="stepgrade-error"]',
+    result: '.wc-result',
     saveagain: '[data-action="stepgrade-save"]',
 };
 
@@ -37,9 +38,9 @@ let state = 'idle';
 let isLastStep = false;
 
 /**
- * Show how the saving stands. Call this when the results are on the page. It does nothing if there is no score to save.
+ * Show how the saving stands. It does nothing if there is no score to save.
  */
-export const refresh = () => {
+const update = () => {
     if (state === 'idle') {
         return;
     }
@@ -53,9 +54,18 @@ export const refresh = () => {
     }
 };
 
+/**
+ * Call this when the results are on the page. It brings the score and the buttons into view, as the student may have
+ * scrolled down during the activity, and shows how the saving stands.
+ */
+export const refresh = () => {
+    update();
+    document.querySelector(SELECTORS.result)?.scrollIntoView({block: 'nearest'});
+};
+
 const send = async() => {
     state = 'saving';
-    refresh();
+    update();
     try {
         // The answer is false if the step is not open any more, as after finishing in another window. The menu shows that.
         await Ajax.call([{methodname: 'mod_wordcards_report_step_grade', args}])[0];
@@ -63,7 +73,7 @@ const send = async() => {
     } catch (e) {
         state = 'failed';
     }
-    refresh();
+    update();
 };
 
 /**

@@ -227,6 +227,7 @@ define([
       templates.render('mod_wordcards/wordpreview_feedback', tdata).then(
         function(html, js) {
           $("#results-inner").html(html);
+          document.querySelector('.wc-result').scrollIntoView({block: 'nearest'});
           // Add listeners for the "Add to my words" buttons.
           require(["mod_wordcards/mywords"], function(mywords) {
             mywords.initFromFeedbackPage();

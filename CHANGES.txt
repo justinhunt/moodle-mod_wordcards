@@ -4,6 +4,7 @@
 - Students can do a finished step again while they still have steps to do. The first score is kept
 - A step is finished only when the student gets to the end of it. Before, getting one word right could be enough
 - The buttons at the end of a step wait for the score to be saved, and it can be saved again if the connection fails
+- The results of an activity have a new look, with Next and Try again under the score instead of below all the words. The page scrolls to them when the activity ends
 - Words Preview can no longer be chosen as a step. The upgrade changes steps that use it to "None", as Learn Words now does the same job. Free mode still has it. Step 1 can be set to "None"
 - The Quit Attempt button is gone. Students go back to the steps and lose nothing
 - The definitions language is saved as soon as it is chosen
