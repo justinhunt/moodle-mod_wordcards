@@ -63,9 +63,13 @@ class mod_wordcards_helper {
                     get_string('tabdefinitions', 'mod_wordcards'), 'fa-dot-circle-o', true),
             ];
             if ($mod->is_step_used(mod_wordcards_module::STATE_STEP1)) {
-                $tabs[] = new tabobject(mod_wordcards_module::STATE_STEP1,
+                $tabs[] = new tabobject(
+                    mod_wordcards_module::STATE_STEP1,
                     new moodle_url('/mod/wordcards/activity.php', ['id' => $cmid, 'nextstep' => mod_wordcards_module::STATE_STEP1]),
-                    $tablabel, $tabicon, true);
+                    $tablabel,
+                    $tabicon,
+                    true
+                );
             }
         }
 

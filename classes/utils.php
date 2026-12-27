@@ -1710,9 +1710,10 @@ class utils
         unset($ptypeoptionsall[\mod_wordcards_module::PRACTICETYPE_WORDPREVIEW]);
         unset($ptypeoptionsall[\mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV]);
         // The first step only practices new words. None is the first choice, for an old activity restored with a preview step.
+        $learntypes = self::get_practicetype_options(\mod_wordcards_module::WORDPOOL_LEARN);
         $ptypeoptionslearn = array_intersect_key(
             $ptypeoptionsall,
-            [\mod_wordcards_module::PRACTICETYPE_NONE => true] + self::get_practicetype_options(\mod_wordcards_module::WORDPOOL_LEARN)
+            [\mod_wordcards_module::PRACTICETYPE_NONE => true] + $learntypes
         );
         $termcountoptions = [4 => 4, 5 => 5, 6 => 6, 7 => 7, 8 => 8, 9 => 9, 10 => 10, 11 => 11, 12 => 12, 13 => 13, 14 => 14, 15 => 15];
 

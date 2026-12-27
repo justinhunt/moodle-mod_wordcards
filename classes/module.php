@@ -659,7 +659,8 @@ class mod_wordcards_module
     public function get_latest_attempt()
     {
         global $USER, $DB;
-        $records = $DB->get_records('wordcards_progress', ['modid' => $this->get_id(), 'userid' => $USER->id], 'timecreated DESC, id DESC', '*', 0, 1);
+        $params = ['modid' => $this->get_id(), 'userid' => $USER->id];
+        $records = $DB->get_records('wordcards_progress', $params, 'timecreated DESC, id DESC', '*', 0, 1);
         if (!$records) {
             return false;
         } else {

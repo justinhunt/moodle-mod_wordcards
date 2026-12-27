@@ -802,6 +802,13 @@ class renderer extends \plugin_renderer_base
 
     }
 
+    /**
+     * The way around the steps: a link back to the steps menu for students, and tabs for teachers.
+     *
+     * @param \mod_wordcards_module $mod
+     * @param string $currentstate the step that is open
+     * @return string
+     */
     public function navigation(\mod_wordcards_module $mod, $currentstate)
     {
         if (!$mod->can_manage() && !$mod->can_viewreports()) {
