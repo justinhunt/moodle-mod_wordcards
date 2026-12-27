@@ -192,15 +192,6 @@ switch ($practicetype){
         $definitions = $mod->get_learn_terms($mod->fetch_step_termcount($currentstep), $removealreadylearned);
         break;
 
-    case mod_wordcards_module::PRACTICETYPE_WORDPREVIEW:
-        $definitions = $mod->get_learn_terms(0);
-        break;
-
-    case mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV:
-        $countonly = false;
-        $definitions = $mod->get_allreview_terms($countonly);
-        break;
-
     case mod_wordcards_module::PRACTICETYPE_MATCHSELECT_REV:
     case mod_wordcards_module::PRACTICETYPE_MATCHTYPE_REV:
     case mod_wordcards_module::PRACTICETYPE_DICTATION_REV:
@@ -219,12 +210,10 @@ switch ($practicetype){
     case mod_wordcards_module::PRACTICETYPE_MATCHTYPE:
     case mod_wordcards_module::PRACTICETYPE_DICTATION:
     case mod_wordcards_module::PRACTICETYPE_LISTENCHOOSE:
-    case mod_wordcards_module::PRACTICETYPE_WORDPREVIEW:
     case mod_wordcards_module::PRACTICETYPE_MATCHSELECT_REV:
     case mod_wordcards_module::PRACTICETYPE_MATCHTYPE_REV:
     case mod_wordcards_module::PRACTICETYPE_DICTATION_REV:
     case mod_wordcards_module::PRACTICETYPE_LISTENCHOOSE_REV:
-    case mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV:
     case mod_wordcards_module::PRACTICETYPE_SCATTER:
     case mod_wordcards_module::PRACTICETYPE_SCATTER_REV:
     default:

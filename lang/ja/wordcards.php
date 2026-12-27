@@ -30,7 +30,6 @@ $string['completedmsg'] = '完成メッセージ';
 $string['completedmsg_help'] = 'アクティビティが完了してから表示するメッセージです。';
 $string['completionwhenfinish'] = '生徒は終わったら、アクティビティを完了する';
 $string['congrats'] = 'おめでとうございます!';
-$string['congratsitsover'] = '<div  style="text-align: center;">完了しました. 自由に「新用語練習」と「復習」をもう一度練習できます!</div>';
 $string['definition'] = '意味';
 $string['definitions'] = '意味';
 $string['deleteterm'] = ' 新出用語の削除 \'{$a}\'';

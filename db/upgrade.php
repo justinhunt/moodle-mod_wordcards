@@ -763,5 +763,14 @@ function xmldb_wordcards_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026102302, 'wordcards');
     }
 
+    if ($oldversion < 2026122601) {
+        // Words Preview (13, and 14 for review) is part of the Learn Words step now, so it is not a practice step any more.
+        for ($step = 1; $step <= 5; $step++) {
+            $field = 'step' . $step . 'practicetype';
+            $DB->set_field_select(constants::M_TABLE, $field, 0, $field . ' IN (13, 14)');
+        }
+        upgrade_mod_savepoint(true, 2026122601, 'wordcards');
+    }
+
     return true;
 }

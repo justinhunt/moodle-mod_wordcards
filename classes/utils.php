@@ -1070,28 +1070,6 @@ class utils
         }
     }
 
-    public static function get_stars($grade)
-    {
-        // Every item stars.
-        if ($grade == 0) {
-            $ystarcnt = 0;
-        } else if ($grade < 19) {
-            $ystarcnt = 1;
-        } else if ($grade < 39) {
-            $ystarcnt = 2;
-        } else if ($grade < 59) {
-            $ystarcnt = 3;
-        } else if ($grade < 79) {
-            $ystarcnt = 4;
-        } else {
-            $ystarcnt = 5;
-        }
-        $yellowstars = array_fill(0, $ystarcnt, true);
-        $gstarcnt = 5 - $ystarcnt;
-        $graystars = array_fill(0, $gstarcnt, true);
-        return [$yellowstars, $graystars];
-    }
-
     public static function get_practicetype_label($practicetype)
     {
         switch ($practicetype) {
@@ -1727,11 +1705,15 @@ class utils
         $mform->addElement('static', 'description', '', get_string('stepsmodeoptions_details', constants::M_COMPONENT));
 
         // options for practicetype and term count
-        $ptypeoptionslearn = self::get_practicetype_options(\mod_wordcards_module::WORDPOOL_LEARN);
         $ptypeoptionsall = self::get_practicetype_options();
-        // remove wordpreview from "all" options .. because it does not make much sense to preview after learning
+        // Words Preview is part of the Learn Words step, which comes before these. Free mode still offers it.
         unset($ptypeoptionsall[\mod_wordcards_module::PRACTICETYPE_WORDPREVIEW]);
         unset($ptypeoptionsall[\mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV]);
+        // The first step only practices new words. None is the first choice, for an old activity restored with a preview step.
+        $ptypeoptionslearn = array_intersect_key(
+            $ptypeoptionsall,
+            [\mod_wordcards_module::PRACTICETYPE_NONE => true] + self::get_practicetype_options(\mod_wordcards_module::WORDPOOL_LEARN)
+        );
         $termcountoptions = [4 => 4, 5 => 5, 6 => 6, 7 => 7, 8 => 8, 9 => 9, 10 => 10, 11 => 11, 12 => 12, 13 => 13, 14 => 14, 15 => 15];
 
         $mform->addElement(
@@ -1742,7 +1724,7 @@ class utils
         );
         $mform->setDefault('step1practicetype', \mod_wordcards_module::PRACTICETYPE_MATCHSELECT);
         $mform->addElement('select', 'step1termcount', get_string('step1termcount', constants::M_COMPONENT), $termcountoptions, 4);
-        $mform->disabledIf('step1termcount', 'step1practicetype', 'eq', \mod_wordcards_module::PRACTICETYPE_WORDPREVIEW);
+        $mform->disabledIf('step1termcount', 'step1practicetype', 'eq', \mod_wordcards_module::PRACTICETYPE_NONE);
 
         $mform->addElement(
             'select',

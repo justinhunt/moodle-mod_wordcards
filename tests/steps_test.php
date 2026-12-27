@@ -258,6 +258,45 @@ final class steps_test extends \advanced_testcase {
     }
 
     /**
+     * The upgrade turns preview steps into unused ones, and leaves the other steps alone.
+     */
+    public function test_upgrade_removes_words_preview_steps(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/upgradelib.php');
+        require_once($CFG->dirroot . '/mod/wordcards/db/upgrade.php');
+        $types = [
+            'step1practicetype' => mod_wordcards_module::PRACTICETYPE_WORDPREVIEW,
+            'step2practicetype' => mod_wordcards_module::PRACTICETYPE_DICTATION,
+            'step3practicetype' => mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV,
+            'step4practicetype' => mod_wordcards_module::PRACTICETYPE_SCATTER,
+            'step5practicetype' => mod_wordcards_module::PRACTICETYPE_SPACEGAME_REV,
+        ];
+        [$mod] = $this->create_activity($types);
+        set_config('version', 2026122600, 'mod_wordcards');
+        xmldb_wordcards_upgrade(2026122600);
+        $record = $DB->get_record('wordcards', ['id' => $mod->get_id()], implode(',', array_keys($types)));
+        $this->assertEquals([0, 3, 0, 15, 12], array_values((array) $record));
+    }
+
+    /**
+     * Words Preview is not offered for any step. The first step can be left out, and only practices new words.
+     */
+    public function test_step_choices_in_settings(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/formslib.php');
+        $mform = new \MoodleQuickForm('test', 'post', '');
+        utils::add_mform_elements($mform, \context_course::instance($this->course->id));
+        for ($step = 1; $step <= 5; $step++) {
+            $element = $mform->getElement('step' . $step . 'practicetype');
+            $values = array_map(fn($option) => (int) $option['attr']['value'], $element->_options);
+            $this->assertSame(mod_wordcards_module::PRACTICETYPE_NONE, $values[0]);
+            $this->assertNotContains(mod_wordcards_module::PRACTICETYPE_WORDPREVIEW, $values);
+            $this->assertNotContains(mod_wordcards_module::PRACTICETYPE_WORDPREVIEW_REV, $values);
+            $this->assertCount($step == 1 ? 8 : 15, $values);
+        }
+    }
+
+    /**
      * A student who was on a step that is no longer used moves on to the next one, or finishes.
      */
     public function test_attempt_parked_on_a_removed_step(): void {

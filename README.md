@@ -84,13 +84,15 @@ Words (terms and definitions) can be added to an activity three ways:
 | **Say the Words** | Say the word or phrase aloud; graded by speech recognition. Requires voice transcription AI, which may not be available for every language. |
 | **Space Game** | An arcade-style game built from the word set. |
 
-Each activity has a review variant, drawing on words already studied rather than new ones. A
-**Words Preview** step lets students look over a set of cards before practicing.
+Each activity has a review variant, drawing on words already studied rather than new ones. Free
+mode also has **Words Preview**, where students say which words they know and are tested on them.
 
 ## Steps mode and Free mode
 
-- **Steps mode** — the teacher defines up to 5 steps; each step picks an activity type, a word
-  pool, and how many terms to practice. All steps are auto-graded.
+- **Steps mode** — a menu leads the student through the steps in order and shows their progress.
+  It starts with **Learn Words**, where they go through the cards and can show which words they
+  already know. The teacher defines up to 5 practice steps after that; each picks an activity
+  type, a word pool, and how many terms to practice. All practice steps are auto-graded.
 - **Free mode** — the student chooses their own practice activity and word pool (new, review, or
   My Words) and practices at their own pace.
 - **Steps then Free** — a hybrid: the steps run first, then the activity opens into free
@@ -101,7 +103,7 @@ Each activity has a review variant, drawing on words already studied rather than
 Each learner has three word pools: **new** words not yet studied, **review** words the activity
 has decided need reinforcing, and **My Words** — a personal list a student can add to (and
 remove from) themselves. Students can also **self-claim** a word as already known, outside the
-normal review cycle.
+normal review cycle; a quick check confirms it.
 
 ## Reports and completion
 
