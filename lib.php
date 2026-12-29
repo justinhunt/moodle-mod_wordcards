@@ -82,7 +82,10 @@ function wordcards_add_instance(stdClass $module, ?mod_wordcards_mod_form $mform
 
     $module->timecreated = time();
     $module->timemodified = time();
-    $module->freemodeoptions = utils::pack_freemode_options($module);
+    // The settings form always sends the free mode checkboxes. Code may not, and that does not mean none of them.
+    if (utils::has_freemode_fields($module)) {
+        $module->freemodeoptions = utils::pack_freemode_options($module);
+    }
 
     if (empty($module->skipreview)) {
         $module->skipreview = 0;
@@ -116,7 +119,10 @@ function wordcards_update_instance(stdClass $module, ?mod_wordcards_mod_form $mf
 
     $module->timemodified = time();
     $module->id = $module->instance;
-    $module->freemodeoptions = utils::pack_freemode_options($module);
+    // The settings form always sends the free mode checkboxes. Code may not, and that does not mean none of them.
+    if (utils::has_freemode_fields($module)) {
+        $module->freemodeoptions = utils::pack_freemode_options($module);
+    }
     $params = array('id' => $module->instance);
     $oldmod = $DB->get_record(constants::M_TABLE, $params);
     $oldgradefield = $oldmod->grade;

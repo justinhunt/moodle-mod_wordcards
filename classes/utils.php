@@ -1862,6 +1862,21 @@ class utils
         $mform->addHelpButton($name, $name, constants::M_COMPONENT);
     } //end of add_mform_elements
 
+    /**
+     * Whether any of the free mode checkboxes of the settings form was sent, ticked or not.
+     *
+     * @param \stdClass $module the activity's data
+     * @return bool
+     */
+    public static function has_freemode_fields($module) {
+        foreach (constants::FREEMODE_ACTIVITIES as $activity) {
+            if (isset($module->{'freemode_' . $activity})) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static function pack_freemode_options($module)
     {
 
