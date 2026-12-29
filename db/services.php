@@ -253,8 +253,8 @@ $functions = array(
     'mod_wordcards_lookup_words' => [
         'classname' => 'mod_wordcards\\external\\lookup_words',
         'methodname' => 'execute',
-        'description' => 'Look words up in the Poodll dictionary and list the meanings of each. Adds nothing. Use it to '
-            . 'choose a meaning (senseid) for add_words when a word has several.',
+        'description' => 'Look words up in the Poodll dictionary and list the meanings of each. Adds nothing. Call this '
+            . 'before add_words, and choose the meaning that fits the passage, lesson or request.',
         'type' => 'read',
         'capabilities' => 'mod/wordcards:addinstance',
         'loginrequired' => true,
@@ -262,8 +262,8 @@ $functions = array(
     'mod_wordcards_add_words' => [
         'classname' => 'mod_wordcards\\external\\add_words',
         'methodname' => 'execute',
-        'description' => 'Add words to a WordCards activity: from the dictionary (send only the term), with a meaning '
-            . 'chosen from lookup_words, or with a definition of your own.',
+        'description' => 'Add words to a WordCards activity, each with the senseid of the meaning you chose from '
+            . 'lookup_words, or with a definition of your own.',
         'type' => 'write',
         'capabilities' => 'mod/wordcards:addinstance',
         'loginrequired' => true,

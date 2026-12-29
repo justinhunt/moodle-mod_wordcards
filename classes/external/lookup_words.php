@@ -80,7 +80,7 @@ class lookup_words extends external_api {
                     'definition' => new external_value(PARAM_RAW, 'The definition, in the language of the definitions'),
                     'sourcedefinition' => new external_value(PARAM_RAW, 'The definition in English'),
                     'modelsentence' => new external_value(PARAM_RAW, 'An example sentence'),
-                ]), 'The meanings, commonest first'),
+                ]), 'The meanings, in the order of the dictionary, which is not always the commonest first'),
             ])),
         ]);
     }

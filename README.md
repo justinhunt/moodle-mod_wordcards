@@ -128,8 +128,8 @@ Model Context Protocol. The endpoint is `https://your.moodle.site/mod/wordcards/
 | `create_activity` | Creates an activity. `copyfrom` copies the settings of an existing one. |
 | `update_settings` | Changes settings of an activity. |
 | `list_words` | The words of an activity, and how many are still being added. |
-| `lookup_words` | The dictionary's meanings of a word, to choose from. |
-| `add_words` | Adds words, from the dictionary or with definitions of your own. |
+| `lookup_words` | The dictionary's meanings of each word. The AI chooses the one that fits the lesson. |
+| `add_words` | Adds words with the chosen meanings, or with definitions of your own. |
 
 New activities are hidden from students until they are shown.
 

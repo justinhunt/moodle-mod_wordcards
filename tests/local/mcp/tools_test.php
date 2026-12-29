@@ -128,6 +128,8 @@ final class tools_test extends \advanced_testcase {
     public function test_schemas(): void {
         $infos = facade::functions_info();
         $this->assertCount(8, $infos);
+        // Some clients cut long instructions off.
+        $this->assertLessThan(2048, strlen(facade::agent_instructions()));
         $schema = facade::input_schema($infos['mod_wordcards_create_activity']);
         $this->assertEqualsCanonicalizing(['courseid', 'section', 'name'], $schema['required']);
         $this->assertNotEmpty($schema['properties']['settings']['description']);

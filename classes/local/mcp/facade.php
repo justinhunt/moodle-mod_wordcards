@@ -252,11 +252,10 @@ class facade {
         and add words to them.
 
         FIND FIRST: list_courses, then list_activities for the sections and WordCards activities of a course.
-        Do not create a second activity when the teacher means one that exists.
 
         PLAN FIRST: before create_activity, update_settings or add_words, show the teacher what you will do (course,
         section, name, settings that differ from the default, words) and wait for approval, unless they said to go
-        ahead. create_activity and update_settings take dryrun=true, which checks everything and saves nothing.
+        ahead. dryrun=true checks everything and saves nothing.
 
         MANY ACTIVITIES ALIKE: pass the cmid of a model activity as copyfrom to create_activity. Its settings are
         copied, its words are not. Then call add_words for each new activity. New activities are hidden from
@@ -266,13 +265,14 @@ class facade {
         Check ttslanguage (the language taught) and deflanguage (the language of the definitions) before adding
         words: ttslanguage cannot be changed once there are words.
 
-        WORDS: by default send only the term, and the Poodll dictionary gives the definition, example sentence and
-        translations. When a word has several meanings and the lesson makes clear which one is meant, call
-        lookup_words and pass the senseid of that meaning. Send your own definition (in the activity's deflanguage)
-        and modelsentence (in the language taught) only for text the teacher supplied, or a word the dictionary
-        does not have. New words take about 5 to 20 seconds each, so a call can take over a minute. Words reported
-        as "queued" are added by the site within a few minutes: check with list_words, do not send them again.
-        Read every result and tell the teacher about words that were not added.
+        WORDS: call lookup_words first, choose a meaning of each word yourself, and pass its senseid to add_words.
+        Choose the meaning used in the passage or lesson the words come from. Without a context, or when the
+        teacher asks for the most common meaning, choose the one learners meet most: the dictionary's order is no
+        guide. Show the teacher the meanings you chose. If none fits, or the dictionary lacks the word, send
+        your own definition (in deflanguage) and modelsentence (in the language taught). Use the teacher's
+        definitions as given. Send a term alone only if the teacher does not mind which meaning is used.
+        New words take 5 to 20 seconds each to look up: send "notreached" and "failed" words again. "queued" words
+        are added by the site within minutes: check with list_words. Report words that were not added.
 
         PICTURES cost the site money: set withimages only when the teacher asks for them.
         INSTRUCTIONS;

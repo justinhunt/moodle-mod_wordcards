@@ -43,13 +43,13 @@ class add_words extends external_api {
                 'term' => new external_value(PARAM_TEXT, 'The word'),
                 'senseid' => new external_value(
                     PARAM_ALPHANUM,
-                    'The meaning to use, from lookup_words. Left out, the commonest is used',
+                    'The meaning you chose from lookup_words. Left out, the dictionary\'s first is used, right or not',
                     VALUE_DEFAULT,
                     ''
                 ),
                 'definition' => new external_value(
                     PARAM_TEXT,
-                    'Your own definition, in the language of the definitions. The dictionary is then not used',
+                    'Your own definition, in the language of the definitions, when no meaning of the dictionary fits',
                     VALUE_DEFAULT,
                     ''
                 ),
