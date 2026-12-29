@@ -115,6 +115,47 @@ Spanish, French, German, Portuguese, Chinese, Japanese, Korean, Arabic, Hindi an
 though the Say the Words activity needs voice transcription support for the language in
 question.
 
+## Using WordCards from an AI client (MCP)
+
+AI clients such as Claude, ChatGPT and Gemini can create and set up WordCards activities through the
+Model Context Protocol. The endpoint is `https://your.moodle.site/mod/wordcards/mcp.php`.
+
+| Tool | What it does |
+| --- | --- |
+| `list_courses` | The courses where the user can add WordCards activities. |
+| `list_activities` | The sections of a course, and the WordCards activities in each. |
+| `get_settings` | The settings of an activity, or the site defaults, and the values each one allows. |
+| `create_activity` | Creates an activity. `copyfrom` copies the settings of an existing one. |
+| `update_settings` | Changes settings of an activity. |
+| `list_words` | The words of an activity, and how many are still being added. |
+| `lookup_words` | The dictionary's meanings of a word, to choose from. |
+| `add_words` | Adds words, from the dictionary or with definitions of your own. |
+
+New activities are hidden from students until they are shown.
+
+The user needs the `mod/wordcards:usemcp` capability in the system context. Managers have it by
+default; for anyone else, add it to a role that is assigned at site level. In each course they can
+only do what they can do in Moodle itself.
+
+To sign in, either:
+
+- **OAuth**: install the [local_oauthmcp](https://github.com/justinhunt/moodle-local_oauthmcp)
+  plugin. The client is then given the endpoint URL only, and the user signs in to Moodle and
+  approves access. See that plugin's README for the web server settings some clients need.
+- **Token**: create a web service token for the "WordCards MCP Service" (Site administration >
+  Server > Web services > Manage tokens) and send it in an `X-API-Key` header.
+
+Web services must be enabled on the site. A long list of words is finished by cron.
+
+## Command line
+
+```bash
+php mod/wordcards/cli/create_activity.php --courseid=5 --section=1 --name="Unit 2" --copyfrom=123
+php mod/wordcards/cli/add_words.php --cmid=124 --words="apple,banana"
+```
+
+Run either with `--help` for its options.
+
 ## Mobile support
 
 Poodll WordCards is supported in the Moodle mobile app via `db/mobile.php`.

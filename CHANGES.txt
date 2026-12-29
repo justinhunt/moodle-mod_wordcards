@@ -1,3 +1,9 @@
+1.3.99 (Build 2026122900)
+- AI clients such as Claude, ChatGPT and Gemini can create WordCards activities, change their settings and add words to them, over MCP. A new activity can copy the settings of an existing one. See the README for how to connect
+- New capability mod/wordcards:usemcp says who may use this. Managers have it by default
+- New command line script, cli/create_activity.php, makes an activity, with the site defaults or the settings of another activity
+- An activity made by code, not by the settings form, no longer has every free mode activity turned off. Activities made with the form were not affected
+
 1.3.98 (Build 2026122601)
 - Steps mode opens on a menu that shows the student's progress, each step, and what to do next. Students come back to it after every step, and it shows their results when all the steps are done. It replaces the finish page and the row of step tabs that students saw
 - New Learn Words step, which joins the cards and Words Preview. Students go through the cards with buttons, arrow keys or swipes. The first time, they can choose up to 6 words they already know (never more than half the list), and a quick check at the end marks the ones they get right as known

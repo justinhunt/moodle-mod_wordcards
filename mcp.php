@@ -1,0 +1,272 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Model Context Protocol (MCP) endpoint for the WordCards tools.
+ *
+ * A stateless MCP server over the Streamable HTTP transport: it accepts JSON-RPC 2.0
+ * requests by POST and exposes each function of the WordCards MCP service as an MCP tool, so MCP
+ * clients (Claude, ChatGPT, Gemini and other MCP hosts) can list activities, create and configure
+ * them, and add words to them. There is no server-initiated SSE stream and no
+ * session state - every request carries its own token.
+ *
+ * All shared logic (the brokered function set, token auth, dispatch, JSON schemas and the
+ * instructions the model is given) lives in \mod_wordcards\local\mcp\facade, and this
+ * file is just the MCP/JSON-RPC front-end.
+ *
+ * Methods: initialize, ping and notifications/* need no auth; tools/list and tools/call
+ * require the token (X-API-Key header, or Authorization: Bearer - the latter is what an
+ * OAuth-issued access token arrives as, since it is just a real web service token minted via
+ * the shared local_oauthmcp authorization server, if that plugin is installed). An
+ * unauthenticated or invalid attempt gets a 401 with a resource_metadata challenge (RFC 9728)
+ * pointing OAuth-capable clients at oauth_resource_metadata.php to discover the flow - only
+ * when local_oauthmcp is present, since without it there is no OAuth flow to discover and the
+ * static-token path (X-API-Key) is unaffected either way.
+ *
+ * @package    mod_wordcards
+ * @copyright  2026 Justin Hunt (justin at poodll.com)
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+define('NO_DEBUG_DISPLAY', true);
+// Behave as a stateless web service entry point (token auth, no session cookies).
+define('WS_SERVER', true);
+
+// phpcs:ignore moodle.Files.RequireLogin.Missing -- Token-authenticated web service endpoint; auth is via the facade.
+require(__DIR__ . '/../../config.php');
+
+use mod_wordcards\local\mcp\facade;
+
+/** @var string The MCP protocol version this endpoint implements. */
+const MCP_PROTOCOL_VERSION = '2025-06-18';
+
+/**
+ * Send a JSON body (or an empty body for notifications) and stop.
+ *
+ * @param mixed $payload response body, or null for an empty (202) body
+ * @param int $status HTTP status code
+ * @return never
+ */
+function mcp_send($payload, int $status = 200) {
+    if ($payload === null) {
+        http_response_code($status);
+        die;
+    }
+    header('Content-Type: application/json; charset=utf-8', true, $status);
+    echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    die;
+}
+
+/**
+ * Build a JSON-RPC success envelope.
+ *
+ * @param mixed $id request id
+ * @param mixed $result
+ * @return array
+ */
+function mcp_result($id, $result): array {
+    return ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result];
+}
+
+/**
+ * Build a JSON-RPC error envelope.
+ *
+ * @param mixed $id request id
+ * @param int $code JSON-RPC error code
+ * @param string $message
+ * @return array
+ */
+function mcp_error($id, int $code, string $message): array {
+    return ['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => $code, 'message' => $message]];
+}
+
+/**
+ * The name this server identifies itself as in the MCP `initialize` response - includes the
+ * site host so a client connected to several Moodle sites can tell them apart in its own UI.
+ *
+ * @return string
+ */
+function mcp_server_name(): string {
+    global $CFG;
+    $host = parse_url($CFG->wwwroot, PHP_URL_HOST) ?: $CFG->wwwroot;
+    return "WordCards on {$host}";
+}
+
+/**
+ * Send the 401 challenge header. When local_oauthmcp is installed, points OAuth-capable
+ * clients at the RFC 9728 protected resource metadata document so they can discover the
+ * authorization server and start the OAuth flow instead of giving up on a bare 401; when it
+ * is not installed, sends a plain challenge with no OAuth discovery pointer (there is no
+ * OAuth flow to discover) - the static-token path this header accompanies is unaffected
+ * either way.
+ *
+ * @return void
+ */
+function mcp_send_auth_challenge(): void {
+    global $CFG;
+    if (class_exists('\local_oauthmcp\api')) {
+        header(
+            'WWW-Authenticate: Bearer resource_metadata="' . $CFG->wwwroot . '/mod/wordcards/oauth_resource_metadata.php"',
+            true,
+            401
+        );
+        return;
+    }
+    header('WWW-Authenticate: Bearer', true, 401);
+}
+
+/**
+ * Serve RFC 9728/8414 discovery JSON (and exit) if this GET's PATH_INFO asks for it and
+ * local_oauthmcp is installed - covers clients that append ".well-known/..." onto the
+ * resource's own URL (mcp.php) rather than inserting it at the domain root, e.g. the real
+ * request "GET /mod/minilesson/mcp.php/.well-known/openid-configuration" observed from a real
+ * client against mod_minilesson. Returns normally (falls through to the
+ * existing 405) for any other GET, or when local_oauthmcp is absent.
+ *
+ * @return void
+ */
+function mcp_maybe_send_wellknown_discovery(): void {
+    global $CFG;
+    if (!class_exists('\local_oauthmcp\api')) {
+        return;
+    }
+    $pathinfo = $_SERVER['PATH_INFO'] ?? '';
+    if (strpos($pathinfo, 'oauth-protected-resource') !== false) {
+        $data = \local_oauthmcp\api::resource_metadata($CFG->wwwroot . '/mod/wordcards/mcp.php');
+        if ($data !== null) {
+            mcp_send($data);
+        }
+    }
+    if (strpos($pathinfo, 'oauth-authorization-server') !== false || strpos($pathinfo, 'openid-configuration') !== false) {
+        mcp_send(\local_oauthmcp\api::authorization_server_metadata());
+    }
+}
+
+/**
+ * The version this server reports in the MCP `initialize` response: the plugin's release and
+ * build, e.g. "1.2.0+2026112800". It changes with every plugin update, so a client that keys
+ * its cached tool list on the server version can tell the tools may have changed.
+ *
+ * @return string
+ */
+function mcp_server_version(): string {
+    $info = core_plugin_manager::instance()->get_plugin_info('mod_wordcards');
+    if (!$info) {
+        return '1.0.0';
+    }
+    $release = preg_match('/^\s*(\d+(\.\d+)*)/', (string) $info->release, $m) ? $m[1] : '1.0.0';
+    return $release . '+' . $info->versiondisk;
+}
+
+// The Streamable HTTP transport is POST for client -> server messages. We do not offer a
+// server -> client SSE stream, so GET (and anything else) is not supported.
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method !== 'POST') {
+    if ($method === 'GET') {
+        mcp_maybe_send_wellknown_discovery();
+    }
+    mcp_send(['error' => 'This MCP endpoint accepts POST (JSON-RPC) only'], 405);
+}
+
+// Parse the JSON-RPC request.
+$raw = file_get_contents('php://input');
+$request = json_decode($raw, true);
+if (json_last_error() !== JSON_ERROR_NONE || !is_array($request)) {
+    mcp_send(mcp_error(null, -32700, 'Parse error'));
+}
+$id = $request['id'] ?? null;
+$rpcmethod = (string) ($request['method'] ?? '');
+$params = isset($request['params']) && is_array($request['params']) ? $request['params'] : [];
+$isnotification = !array_key_exists('id', $request);
+
+// Lifecycle / discovery methods that require no auth.
+if (strpos($rpcmethod, 'notifications/') === 0) {
+    // Notifications get no response body.
+    mcp_send(null, 202);
+}
+if ($rpcmethod === 'initialize') {
+    mcp_send(mcp_result($id, [
+        'protocolVersion' => MCP_PROTOCOL_VERSION,
+        'capabilities' => ['tools' => new stdClass()],
+        'serverInfo' => ['name' => mcp_server_name(), 'version' => mcp_server_version()],
+        'instructions' => facade::agent_instructions(),
+    ]));
+}
+if ($rpcmethod === 'ping') {
+    mcp_send(mcp_result($id, new stdClass()));
+}
+
+// Everything below (tools/*) requires an authenticated token.
+$token = facade::request_token();
+if ($token === '') {
+    mcp_send_auth_challenge();
+    mcp_send(mcp_error($id, -32001, 'Authentication required'), 401);
+}
+try {
+    $authinfo = facade::authenticate($token);
+} catch (Throwable $e) {
+    mcp_send_auth_challenge();
+    mcp_send(mcp_error($id, -32001, 'Invalid or unauthorised token'), 401);
+}
+
+switch ($rpcmethod) {
+    case 'tools/list':
+        $tools = [];
+        foreach (facade::functions_info() as $name => $functioninfo) {
+            $tools[] = [
+                'name' => facade::short_name($name),
+                'description' => $functioninfo->description,
+                'inputSchema' => facade::input_schema($functioninfo),
+                'annotations' => ['readOnlyHint' => $functioninfo->type === 'read'],
+            ];
+        }
+        mcp_send(mcp_result($id, ['tools' => $tools]));
+        break;
+
+    case 'tools/call':
+        $toolname = isset($params['name']) ? clean_param($params['name'], PARAM_ALPHANUMEXT) : '';
+        $args = isset($params['arguments']) && is_array($params['arguments']) ? $params['arguments'] : [];
+        $functionname = facade::full_name($toolname);
+
+        if ($toolname === '' || !in_array($functionname, facade::function_names())) {
+            mcp_send(mcp_error($id, -32602, 'Unknown tool: ' . $toolname));
+        }
+        if (!facade::token_allows($authinfo, $functionname)) {
+            mcp_send(mcp_error($id, -32001, 'This token is not allowed to call ' . $toolname));
+        }
+
+        $response = facade::call($functionname, $args);
+        if (!empty($response['error'])) {
+            // Tool-level failure: report as an MCP tool result with isError so the model can iterate.
+            $message = $response['exception']->message ?? 'Web service error';
+            mcp_send(mcp_result($id, [
+                'content' => [['type' => 'text', 'text' => $message]],
+                'isError' => true,
+            ]));
+        }
+        $text = json_encode($response['data'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        mcp_send(mcp_result($id, [
+            'content' => [['type' => 'text', 'text' => $text]],
+            'isError' => false,
+        ]));
+        break;
+
+    default:
+        if ($isnotification) {
+            mcp_send(null, 202);
+        }
+        mcp_send(mcp_error($id, -32601, 'Method not found: ' . $rpcmethod));
+}

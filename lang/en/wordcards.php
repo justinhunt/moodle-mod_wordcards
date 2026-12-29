@@ -770,3 +770,24 @@ $string['steps_wordlist'] = 'Words in this activity';
 $string['steps_wordprogress'] = '{$a->count} of {$a->total}';
 $string['steps_wordslearned'] = '{$a->learned} of {$a->total} words learned';
 $string['steps_yourscore'] = 'Your score is {$a}%.';
+
+// AI clients (MCP).
+$string['cachedef_dictionary'] = 'Dictionary answers for AI clients';
+$string['mcp_badsetting'] = '"{$a->value}" is not allowed for the setting {$a->setting}. Allowed: {$a->allowed}';
+$string['mcp_badterm'] = 'Word number {$a} is empty or longer than 255 characters. No words were added.';
+$string['mcp_comma'] = '"{$a}" has a comma in it, so it cannot be looked up in the dictionary. Send several words as separate words. No words were added.';
+$string['mcp_deflanguagemissing'] = '{$a} words have no definition in the new language, and keep the one they have.';
+$string['mcp_lookupfailed'] = 'The dictionary could not be reached for this word. Send it again.';
+$string['mcp_nocredentials'] = 'The Poodll API user and secret are not set on this site, so the dictionary cannot be used. The site administrator can set them. Words can still be added with your own definitions.';
+$string['mcp_nodictionary'] = 'The dictionary cannot give definitions in the language "{$a}" of this activity. Send your own definition with each word, or change the setting deflanguage.';
+$string['mcp_nosection'] = 'The course has no section {$a}. Call list_activities for its sections.';
+$string['mcp_nosense'] = 'The dictionary has no meaning with this senseid for this word. Call lookup_words for its meanings.';
+$string['mcp_notfound'] = 'The dictionary has no definition of this word. Send it again with your own definition and modelsentence, or without an inflected ending.';
+$string['mcp_notreached'] = 'There was no time to look this word up. Send it again.';
+$string['mcp_scale'] = 'The activity to copy is graded with a scale that belongs to another course. Copy an activity that is graded with points, or with a site scale.';
+$string['mcp_sentenceonly'] = '"{$a}" has a modelsentence but no definition. Send both, or only the word. No words were added.';
+$string['mcp_ttslanguagefixed'] = 'The activity already has words in {$a}, so ttslanguage cannot be changed. Create another activity for the other language.';
+$string['mcp_unknownsetting'] = 'There is no setting "{$a->setting}". The settings are: {$a->allowed}';
+$string['mcp_wordcount'] = 'Send between 1 and {$a} words at a time.';
+$string['oauthresourcedescription'] = 'Create WordCards activities, change their settings and add words to them, in the courses where you can do that yourself.';
+$string['wordcards:usemcp'] = 'Create and change WordCards activities from an AI client (MCP)';

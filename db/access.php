@@ -126,6 +126,16 @@ $capabilities = [
             'clonepermissionsfrom' => 'moodle/course:manageactivities'
         ],
 
+        // Create and change activities from an AI client, through mcp.php. What the user may do in each
+        // course is checked as well.
+        'mod/wordcards:usemcp' => [
+            'riskbitmask' => RISK_SPAM | RISK_XSS,
+            'captype' => 'write',
+            'contextlevel' => CONTEXT_SYSTEM,
+            'archetypes' => [
+                    'manager' => CAP_ALLOW,
+            ],
+        ],
 
 ];
 

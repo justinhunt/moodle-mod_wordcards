@@ -806,3 +806,25 @@ function mod_wordcards_user_preferences(): array
     ];
     return $prefs;
 }
+
+/**
+ * Declares the WordCards MCP endpoint (mcp.php) to the shared local_oauthmcp authorization server, if
+ * it is installed, so OAuth-only AI clients can connect to it. It is found by Moodle's
+ * get_plugins_with_function(), and does nothing when local_oauthmcp is absent: mcp.php takes a
+ * web service token (X-API-Key) either way.
+ *
+ * @return array
+ */
+function mod_wordcards_mcp_oauth_resources(): array {
+    global $CFG;
+    return [
+        [
+            'resource' => $CFG->wwwroot . '/mod/wordcards/mcp.php',
+            'scope' => 'wordcards',
+            'capability' => 'mod/wordcards:usemcp',
+            'mintcallback' => [\mod_wordcards\local\mcp\facade::class, 'mint_or_reuse_token'],
+            'revokecallback' => [\mod_wordcards\local\mcp\facade::class, 'revoke_tokens'],
+            'description' => get_string('oauthresourcedescription', constants::M_COMPONENT),
+        ],
+    ];
+}

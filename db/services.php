@@ -194,4 +194,99 @@ $functions = array(
         'type'        => 'write',
         'ajax'        => true,
     ),
+
+    // The tools for AI clients (mcp.php), in the WordCards MCP Service below. Not callable by ajax: the
+    // activity pages have their own functions above.
+    'mod_wordcards_list_courses' => [
+        'classname' => 'mod_wordcards\\external\\list_courses',
+        'methodname' => 'execute',
+        'description' => 'List the courses where the user can add WordCards activities. Call this first when the course '
+            . 'id is not known.',
+        'type' => 'read',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_list_activities' => [
+        'classname' => 'mod_wordcards\\external\\list_activities',
+        'methodname' => 'execute',
+        'description' => 'List the sections of a course in order, with the WordCards activities in each: cmid, name, '
+            . 'visibility, number of words and languages.',
+        'type' => 'read',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_get_settings' => [
+        'classname' => 'mod_wordcards\\external\\get_settings',
+        'methodname' => 'execute',
+        'description' => 'Read the settings of a WordCards activity, or the defaults for a new one, with what each '
+            . 'setting means and the values it allows.',
+        'type' => 'read',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_create_activity' => [
+        'classname' => 'mod_wordcards\\external\\create_activity',
+        'methodname' => 'execute',
+        'description' => 'Create a WordCards activity in a course section. copyfrom copies the settings of an existing '
+            . 'activity, and settings changes any of them. It has no words until add_words is called.',
+        'type' => 'write',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_update_settings' => [
+        'classname' => 'mod_wordcards\\external\\update_settings',
+        'methodname' => 'execute',
+        'description' => 'Change settings of a WordCards activity. Settings left out keep their values.',
+        'type' => 'write',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_list_words' => [
+        'classname' => 'mod_wordcards\\external\\list_words',
+        'methodname' => 'execute',
+        'description' => 'List the words of a WordCards activity with their definitions and example sentences, and how '
+            . 'many are still being added in the background.',
+        'type' => 'read',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_lookup_words' => [
+        'classname' => 'mod_wordcards\\external\\lookup_words',
+        'methodname' => 'execute',
+        'description' => 'Look words up in the Poodll dictionary and list the meanings of each. Adds nothing. Use it to '
+            . 'choose a meaning (senseid) for add_words when a word has several.',
+        'type' => 'read',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
+    'mod_wordcards_add_words' => [
+        'classname' => 'mod_wordcards\\external\\add_words',
+        'methodname' => 'execute',
+        'description' => 'Add words to a WordCards activity: from the dictionary (send only the term), with a meaning '
+            . 'chosen from lookup_words, or with a definition of your own.',
+        'type' => 'write',
+        'capabilities' => 'mod/wordcards:addinstance',
+        'loginrequired' => true,
+    ],
 );
+
+$services = [
+    'WordCards MCP Service' => [
+        'shortname' => 'wordcardsmcpservice',
+        'functions' => [
+            'mod_wordcards_list_courses',
+            'mod_wordcards_list_activities',
+            'mod_wordcards_get_settings',
+            'mod_wordcards_create_activity',
+            'mod_wordcards_update_settings',
+            'mod_wordcards_list_words',
+            'mod_wordcards_lookup_words',
+            'mod_wordcards_add_words',
+        ],
+        'enabled' => 1,
+        'requiredcapability' => 'mod/wordcards:usemcp',
+        'restrictedusers' => 0,
+        'downloadfiles' => 0,
+        'uploadfiles' => 0,
+    ],
+];
